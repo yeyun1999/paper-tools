@@ -4,7 +4,7 @@
 JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何字段变更必须更新
 `tests/snapshots/schema_v1.json` 快照、在本文件标注，并视为破坏性变更（提升 schema_version）。
 
-## [未发布]
+## [0.2.0] - 2026-11-30
 
 ### 新增
 
