@@ -11,7 +11,7 @@
 ## 快速上手
 
 ```bash
-uv sync --all-extras                     # 含 PDF 文本提取（pypdf）
+uv sync                                # PDF 文本提取（pypdf）与 MCP 已默认包含
 # Unpaywall OA 定位需要 email（官方 API 政策，一次性配置）
 paper-tools config set plugins.unpaywall.email you@example.com
 
@@ -34,7 +34,6 @@ paper-tools sources                            # 查看已注册插件
 AI 助理除 `--json` CLI 外，还可挂载 MCP 服务器（stdio，五个工具与 CLI 契约一致）：
 
 ```bash
-uv sync --extra mcp
 paper-tools mcp        # 挂载配置见 examples/agent-usage.md
 ```
 
@@ -42,20 +41,20 @@ paper-tools mcp        # 挂载配置见 examples/agent-usage.md
 
 ## 安装
 
-PyPI 分发名为 `paper-tools-cli`，安装后的命令仍是 `paper-tools`：
+PyPI 分发名为 `paper-tools-cli`，安装后同时提供 `paper-tools` 与 `paper-tools-cli` 两个命令，二者功能完全一致；PDF 文本提取（pypdf）与 MCP 服务器默认随包安装，不需要额外 extra：
 
 ```bash
 uv tool install paper-tools-cli          # 或 pipx install paper-tools-cli
 paper-tools search "CRISPR" --limit 5 --json
+paper-tools-cli search "CRISPR" --limit 5 --json   # 与 paper-tools 等价
 
-uvx --from paper-tools-cli paper-tools sources   # 免安装一次性运行
-pip install paper-tools-cli[text]        # 需要 PDF 文本提取时带上 extra
+uvx paper-tools-cli sources              # 免安装一次性运行
 ```
 
 ## 安装与运行（开发）
 
 ```bash
-uv sync --all-extras         # 同步环境（含 dev 依赖与 text extra）
+uv sync                     # 同步环境（含 dev 依赖）
 uv run paper-tools --help      # 运行 CLI
 uv run pytest                # 离线测试（-m live 跑真实 API 冒烟）
 uv run ruff check .          # lint

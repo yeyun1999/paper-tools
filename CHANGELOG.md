@@ -4,6 +4,21 @@
 JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何字段变更必须更新
 `tests/snapshots/schema_v1.json` 快照、在本文件标注，并视为破坏性变更（提升 schema_version）。
 
+## [0.3.0] - 2026-12-14
+
+### 新增
+
+- **新增 `paper-tools-cli` 命令**：与分发名同名，功能与 `paper-tools` 完全一致（同一入口
+  `paper_tools.cli.app:main`），因此 `uvx paper-tools-cli ...` 可直接运行，不再需要
+  `uvx --from paper-tools-cli paper-tools ...`。
+
+### 变更
+
+- **text 与 mcp 支持改为默认**：`pypdf>=4.2` 与 `mcp>=2.0` 移入默认依赖，移除
+  `[project.optional-dependencies]` 的 `text` / `mcp` extra。`paper-tools mcp` 与
+  PDF 文本提取安装即用；MCP SDK 不再惰性导入，缺 extra 的 USAGE 分支与安装提示已删除。
+  既有 `pip install paper-tools-cli[text|mcp]` 写法不再需要（pip 会提示该 extra 不存在）。
+
 ## [0.2.0] - 2026-11-30
 
 ### 新增

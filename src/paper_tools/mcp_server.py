@@ -1,15 +1,16 @@
 """MCP server (stdio) exposing the CLI services to AI assistants.
 
-Requires the ``mcp`` extra. Tools return the same JSON envelopes as
-``paper-tools --json`` (schema_version 1.3), so agents can share one contract
-across the shell and MCP channels.
+Tools return the same JSON envelopes as ``paper-tools --json``
+(schema_version 1.3), so agents can share one contract across the shell and
+MCP channels.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, cast
+from typing import Annotated, Any, cast
 
+from mcp.server.mcpserver import MCPServer
 from pydantic import Field, ValidationError
 
 from paper_tools import __version__
@@ -18,9 +19,6 @@ from paper_tools.cli.context import GlobalOpts
 from paper_tools.core.errors import PaperToolsError, UsageError
 from paper_tools.core.models import ArtifactFormat, Paper, parse_identifier
 from paper_tools.core.query import Query
-
-if TYPE_CHECKING:
-    from mcp.server.mcpserver import MCPServer
 
 _INSTRUCTIONS = """\
 Literature search and open-access full-text retrieval for biomedical research.
@@ -38,25 +36,12 @@ CONFIG (missing configuration, e.g. plugins.unpaywall.email).
 """
 
 
-def _import_mcp() -> type[MCPServer[Any]]:
-    """Import the SDK lazily so the core CLI works without the extra."""
-    try:
-        from mcp.server.mcpserver import MCPServer
-    except ImportError as exc:  # pragma: no cover - exercised via monkeypatch
-        raise UsageError(
-            "MCP support requires the 'mcp' extra. "
-            "Install with: uv sync --extra mcp (or: pip install 'paper-tools[mcp]')."
-        ) from exc
-    return MCPServer
-
-
 def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
     """Construct the MCPServer with the five paper-tools tools registered."""
-    mcp_server_cls = _import_mcp()
     opts = opts or GlobalOpts()
     services = context.build_services(opts)
 
-    server = mcp_server_cls(
+    server = MCPServer(
         name="paper-tools",
         version=__version__,
         instructions=_INSTRUCTIONS,

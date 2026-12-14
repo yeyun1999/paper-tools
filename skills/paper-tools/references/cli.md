@@ -35,7 +35,7 @@ paper-tools <command> --help
 | `config get/set/list/path` | 管理配置 | 点分键；`set` 值为 TOML literal 或字符串 |
 | `cache clear/stats` | 清理 HTTP 等 KV 缓存或查看统计 | `clear` 保留产物文件 |
 | `schema [COMMAND]` | 导出 JSON Schema | 支持 `search/get/locate/download/extract/fetch` |
-| `mcp` | 启动 stdio MCP 服务器 | 需要 `mcp` extra |
+| `mcp` | 启动 stdio MCP 服务器 | 默认内置 |
 
 ## 检索
 

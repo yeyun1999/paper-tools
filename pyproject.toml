@@ -1,6 +1,6 @@
 [project]
 name = "paper-tools-cli"
-version = "0.2.0"
+version = "0.3.0"
 description = "Literature search and open-access full-text retrieval CLI for biomedical researchers and AI assistants"
 readme = "README.md"
 license = "MIT"
@@ -38,16 +38,13 @@ dependencies = [
     "platformdirs>=4.2",
     "tomli-w>=1.0",
     "defusedxml>=0.7.1",
-]
-
-[project.optional-dependencies]
-text = ["pypdf>=4.2"]
-mcp = [
+    "pypdf>=4.2",
     "mcp>=2.0",
 ]
 
 [project.scripts]
 paper-tools = "paper_tools.cli.app:main"
+paper-tools-cli = "paper_tools.cli.app:main"
 
 [project.entry-points."paper_tools.searchers"]
 pubmed = "paper_tools.plugins.pubmed:PubMedSearcher"

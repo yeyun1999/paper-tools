@@ -38,7 +38,7 @@
 
 - 运行 `paper-tools sources --json` 查看 load warnings。
 - 确认 entry-point group 和类路径正确。
-- 修改入口点后重新安装 editable 包：`uv sync --locked --all-extras`。
+- 修改入口点后重新安装 editable 包：`uv sync --locked`。
 - Windows 下若 `paper-tools.exe` 被运行中的 MCP 占用，先停止该进程再同步。
 
 ## Windows 特定问题

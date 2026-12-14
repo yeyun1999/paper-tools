@@ -18,7 +18,7 @@
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ 接口层                                                        │
-│   CLI (Typer + Rich)           MCP Server (可选 extra)        │
+│   CLI (Typer + Rich)           MCP Server (默认内置)          │
 │   人类输出 / --json 输出        stdio, 复用同一服务层          │
 ├──────────────────────────────────────────────────────────────┤
 │ 应用服务层                                                    │
@@ -72,8 +72,8 @@ fetch ID ──► locate → download →（text 时 extract）→ 最终文件
 | 缓存 | diskcache + 文件缓存 | 元数据/搜索结果 KV 缓存；PDF 按哈希落盘 |
 | XML 解析 | defusedxml | 上游 XML 不可信：禁实体展开/外部实体（防 XXE/billion laughs），兼容正常 JATS DOCTYPE |
 | 配置 | platformdirs + TOML | 跨平台用户配置目录，环境变量覆盖 |
-| 文本提取 | Extractor 插件：jats（内置）、pypdf（extra `text`） | 提取引擎与下载来源正交，可替换；GROBID 等重方案后续以插件接入 |
-| MCP | 官方 `mcp` SDK（extra `mcp`） | `paper-tools mcp` 子命令，stdio 传输 |
+| 文本提取 | Extractor 插件：jats（内置）、pypdf（默认依赖） | 提取引擎与下载来源正交，可替换；GROBID 等重方案后续以插件接入 |
+| MCP | 官方 `mcp` SDK（默认依赖） | `paper-tools mcp` 子命令，stdio 传输 |
 | 质量 | ruff（lint+format）、mypy、pytest + respx | respx 拦截 httpx 做录制回放测试 |
 
 ## 4. 目录结构
@@ -116,7 +116,7 @@ paper-tools/
 │   │   ├── pmc_oa.py           # Locator
 │   │   ├── http_direct.py      # Downloader（唯一内置）
 │   │   ├── jats.py             # Extractor（XML→text）
-│   │   └── pypdf_extractor.py  # Extractor（PDF→text，extra text）
+│   │   └── pypdf_extractor.py  # Extractor（PDF→text）
 │   └── py.typed
 ├── tests/
 │   ├── unit/                   # 模型、查询翻译、插件管理器、配置、合并策略
@@ -362,7 +362,7 @@ class Extractor(Protocol):
 | pmc_oa | Locator | PMC ID Converter 选当前版本，读取 AWS Article Datasets 元数据定位 PDF/XML；实际下载由 http_direct 完成 |
 | http_direct | Downloader | 唯一内置下载器，统一处理 HTTP(S) 全文直链；魔数/体积/XML 校验由 FetchService 统一执行 |
 | jats | Extractor | JATS XML → 纯文本（内置，无额外依赖） |
-| pypdf | Extractor | PDF → 纯文本（extra `text`），质量有限需标注 |
+| pypdf | Extractor | PDF → 纯文本（默认依赖），质量有限需标注 |
 
 bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机制的验证案例。
 
@@ -421,7 +421,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 | `config get\|set\|list\|path` | 配置管理 | 点分键，如 `plugins.unpaywall.email` |
 | `cache clear [--all]\|gc\|stats` | 缓存管理 | `clear` 默认保留产物，`--all` 同时删除 PDF/XML/文本；`gc` 清理孤立产物；`stats` 分别统计 KV 与产物体积 |
 | `schema [COMMAND]` | 导出 JSON Schema（AI 用） | |
-| `mcp` | 启动 MCP 服务器（extra `mcp`，stdio） | |
+| `mcp` | 启动 MCP 服务器（stdio） | |
 
 全局选项：`--json`、`--quiet`、`--verbose`、`--no-cache`、`--timeout SECONDS`、`--config PATH`、`--version`。
 
@@ -486,7 +486,7 @@ paper-tools fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --json
 
 ## 10. MCP 服务器（M5，已实现）
 
-- 可选依赖：extra `mcp`（官方 SDK `mcp>=2.0`，`MCPServer`）；`uv sync --extra mcp` 后运行 `paper-tools mcp`（stdio）。缺 extra 时命令报 USAGE（退出码 2）并给出安装指引；SDK 惰性导入，核心 CLI 不依赖 extra。
+- 默认依赖官方 SDK `mcp>=2.0`（`MCPServer`），安装后直接运行 `paper-tools mcp`（stdio）。
 - 直接复用服务层（与 CLI 同一 `context.build_services`），暴露五个工具：
 
 | MCP 工具 | 对应服务 | 返回 |

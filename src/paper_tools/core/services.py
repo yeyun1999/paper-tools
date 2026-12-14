@@ -1106,8 +1106,7 @@ class FetchService:
             if source_format in e.source_formats
         ]
         if not available:
-            hint = " Install the 'text' extra: uv tool install 'paper-tools[text]'."
-            raise ConfigError(f"No extractor available for {source_format!r}.{hint}")
+            raise ConfigError(f"No extractor available for {source_format!r}.")
         preferred = _PREFERRED_EXTRACTORS.get(source_format)
         return sorted(available, key=lambda e: e.meta.name != preferred)[0]
 

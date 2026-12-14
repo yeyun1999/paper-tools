@@ -1,4 +1,4 @@
-"""mcp command: stdio MCP server for AI assistants (requires the 'mcp' extra)."""
+"""mcp command: stdio MCP server for AI assistants."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from paper_tools.cli import render
 def register(app: typer.Typer) -> None:
     @app.command()
     def mcp(ctx: typer.Context) -> None:
-        """Run the MCP server over stdio (install with: uv sync --extra mcp)."""
+        """Run the MCP server over stdio."""
         opts = ctx.obj
         with render.error_guard(opts, "mcp"):
             from paper_tools.mcp_server import run

@@ -1,8 +1,4 @@
-"""PDF -> plain text extractor via pypdf (optional ``text`` extra).
-
-Without the extra installed, entry-point discovery skips this plugin with a
-load warning; the fetch service then reports a ConfigError pointing at the extra.
-"""
+"""PDF -> plain text extractor via pypdf."""
 
 from __future__ import annotations
 

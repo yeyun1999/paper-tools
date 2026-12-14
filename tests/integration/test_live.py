@@ -256,7 +256,6 @@ def test_get_batch_live() -> None:
 
 def test_mcp_stdio_full_flow_live(tmp_path: Path) -> None:
     """Real `paper-tools mcp` subprocess: search -> get -> fetch over stdio."""
-    pytest.importorskip("mcp", reason="mcp extra not installed")
     import asyncio
     import json
     import sys

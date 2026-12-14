@@ -9,17 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-pytest.importorskip("mcp", reason="mcp extra not installed (uv sync --extra mcp)")
-
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from typer.testing import CliRunner
 
 from paper_tools import mcp_server
 from paper_tools.cli import context, render
-from paper_tools.cli.app import app
-from paper_tools.core.errors import UsageError
 from tests.conftest import make_services
 
 
@@ -351,25 +345,6 @@ def test_list_sources_roles(server: Any) -> None:
     data = payload["data"]
     assert set(data) == {"searcher", "metadata", "locator", "downloader", "extractor"}
     assert any(entry["name"] == "fake" for entry in data["searcher"])
-
-
-def test_missing_extra_raises_usage_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom() -> Any:
-        raise UsageError("MCP support requires the 'mcp' extra.")
-
-    monkeypatch.setattr(mcp_server, "_import_mcp", boom)
-    with pytest.raises(UsageError):
-        mcp_server.build_server()
-
-
-def test_cli_mcp_missing_extra_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom() -> Any:
-        raise UsageError("MCP support requires the 'mcp' extra.")
-
-    monkeypatch.setattr(mcp_server, "_import_mcp", boom)
-    result = CliRunner().invoke(app, ["--json", "mcp"])
-    assert result.exit_code == 2
-    assert "USAGE" in (result.stderr or result.output)
 
 
 def test_stdio_roundtrip() -> None:

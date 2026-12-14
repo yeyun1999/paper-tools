@@ -715,25 +715,19 @@ wheels = [
 
 [[package]]
 name = "paper-tools-cli"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
     { name = "diskcache" },
     { name = "httpx" },
+    { name = "mcp" },
     { name = "platformdirs" },
     { name = "pydantic" },
+    { name = "pypdf" },
     { name = "rich" },
     { name = "tomli-w" },
     { name = "typer" },
-]
-
-[package.optional-dependencies]
-mcp = [
-    { name = "mcp" },
-]
-text = [
-    { name = "pypdf" },
 ]
 
 [package.dev-dependencies]
@@ -750,15 +744,14 @@ requires-dist = [
     { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "diskcache", specifier = ">=5.6" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.0" },
+    { name = "mcp", specifier = ">=2.0" },
     { name = "platformdirs", specifier = ">=4.2" },
     { name = "pydantic", specifier = ">=2.7" },
-    { name = "pypdf", marker = "extra == 'text'", specifier = ">=4.2" },
+    { name = "pypdf", specifier = ">=4.2" },
     { name = "rich", specifier = ">=13.7" },
     { name = "tomli-w", specifier = ">=1.0" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["text", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [

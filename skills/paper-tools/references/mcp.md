@@ -2,10 +2,9 @@
 
 ## 启动
 
-安装 MCP 扩展并启动 stdio 服务：
+启动 stdio 服务（MCP 支持默认随包安装）：
 
 ```bash
-uv sync --extra mcp
 paper-tools mcp
 ```
 
