@@ -1,9 +1,5 @@
 # 配置指南
 
-> 适用版本：0.3.0。实现见 `src/paper_tools/core/config.py`（加载与环境变量）与
-> `src/paper_tools/cli/config_cmd.py`（管理命令）。`paper-tools` 与 `paper-tools-cli`
-> 两个命令、CLI 与 MCP 服务器共用同一份配置。
-
 ## 1. 配置如何生效
 
 ### 1.1 配置文件位置
@@ -54,7 +50,7 @@ paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "y
 | -------------------------- | -------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `general.default_source`   | string         | `"pubmed"`                                                                   | `search` 未传 `--source` 时的默认搜索器                                                |
 | `general.timeout`          | float          | `30.0`                                                                       | HTTP 超时（秒）；`--timeout` 可单次覆盖                                                |
-| `general.mailto`           | string \| null | `null`                                                                       | 联系邮箱，用于上游礼貌池：PubMed `email`、OpenAlex / Crossref `mailto`、PMC OA `email` |
+| `general.mailto`           | string \| null | `null`                                                                       | 联系邮箱，用于上游礼貌池：PubMed `email`、OpenAlex / Crossref `mailto`、PMC OA `email`；Unpaywall 未设 `plugins.unpaywall.email` 时回退到它 |
 | `fetch.output`             | string \| null | `null`                                                                       | `fetch` 的固定输出文件名；未设置时使用安全化的文章标题并写入当前目录                   |
 | `fetch.locators`           | string[]       | `[]`                                                                         | 限定全文定位器；空表示全部已注册定位器，`--locator all` 可单次强制全部                 |
 | `fetch.format_priority`    | string[]       | `["pdf","xml","text"]`                                                       | 模型里有定义，但**当前代码没有读取它**，修改不会生效                                   |
@@ -75,7 +71,7 @@ paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "y
 
 | 键                                 | 是否必需              | 作用                                                                  |
 | ---------------------------------- | --------------------- | --------------------------------------------------------------------- |
-| `plugins.unpaywall.email`          | 使用 Unpaywall 时必需 | Unpaywall API 要求的邮箱；缺失时报 `CONFIG`（退出码 5）并提示设置命令 |
+| `plugins.unpaywall.email`          | 可选 | Unpaywall API 要求的邮箱；未设置时回退到 `general.mailto`，两者都缺才报 `CONFIG`（退出码 5） |
 | `plugins.pubmed.api_key`           | 可选                  | NCBI API key，配置后 PubMed 限速提升到 10 req/s                       |
 | `plugins.openalex.api_key`         | 可选                  | OpenAlex Bearer 认证并放宽限速                                        |
 | `plugins.semantic_scholar.api_key` | 可选                  | Semantic Scholar `x-api-key` 请求头                                   |
@@ -88,14 +84,16 @@ paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "y
 
 ### 3.1 最小可用配置
 
-只有使用 Unpaywall 做 OA 定位时才需要邮箱（官方 API 政策要求）：
+使用 Unpaywall 做 OA 定位需要邮箱（官方 API 政策要求）：优先取 `plugins.unpaywall.email`，未设置时回退到 `general.mailto`，两者都缺才报 `CONFIG`（退出码 5）。
 
 ```toml
-[plugins.unpaywall]
-email = "you@lab.org"
+[general]
+mailto = "you@lab.org"   # 一次配置同时满足礼貌池与 Unpaywall
 ```
 
 ```bash
+paper-tools-cli config set general.mailto you@lab.org
+# 需要给 Unpaywall 单独指定邮箱时：
 paper-tools-cli config set plugins.unpaywall.email you@lab.org
 ```
 
@@ -151,28 +149,11 @@ enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "unpaywall"]
 export PAPER_TOOLS_PUBMED__API_KEY=your_ncbi_key
 export PAPER_TOOLS_OPENALEX__API_KEY=your_openalex_key
 export PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY=your_s2_key
-export PAPER_TOOLS_UNPAYWALL__EMAIL=you@lab.org
+export PAPER_TOOLS_MAILTO=you@lab.org              # 同时覆盖礼貌池与 Unpaywall
+export PAPER_TOOLS_UNPAYWALL__EMAIL=you@lab.org   # 需要单独指定时
 ```
 
-### 3.7 CI / 容器
-
-用一份仓库内的配置加环境变量注入密钥：
-
-```bash
-paper-tools-cli --config ./ci-config.toml search "CRISPR" --limit 5 --json
-```
-
-```toml
-# ci-config.toml（不含密钥，可提交）
-[general]
-default_source = "pubmed"
-timeout = 20.0
-
-[fetch]
-locators = ["europepmc", "pmc_oa"]
-```
-
-### 3.8 多套配置切换
+### 3.7 多套配置切换
 
 ```bash
 paper-tools-cli --config ~/.config/paper-tools/work.toml search "CRISPR" --json
@@ -214,6 +195,8 @@ export PAPER_TOOLS_OUTPUT__GET_FIELDS='title,abstract,cited_by_count'   # 也接
   `PAPER_TOOLS_FETCH__LOCATORS=pmc_oa` **不会**改动 `fetch.locators`，而是被当成名为
   `fetch` 的插件写入 `plugins.fetch.locators`，且不会有任何报错。排查「设了没反应」时先跑
   `paper-tools-cli config list --json` 确认值落在哪个 section。
+- `PAPER_TOOLS_MAILTO` 同时是 Unpaywall 邮箱的回退，`PAPER_TOOLS_UNPAYWALL__EMAIL` 优先；
+  两者都为空（或未设置）时 Unpaywall 报 `CONFIG`。
 - 插件选项的值始终按字符串写入（与 `config set` 的 TOML 字面量解析不同），布尔或数字请直接
   写成配置文件。
 - 命名空间和选项名会被统一转成小写，第三方插件的 camelCase 选项无法用环境变量表达。

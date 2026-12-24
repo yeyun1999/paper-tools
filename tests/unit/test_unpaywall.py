@@ -189,5 +189,21 @@ def test_missing_email_raises_config_error(plugin_ctx: PluginContext) -> None:
         UnpaywallMetadata(plugin_ctx).enrich(stub)
 
 
+@respx.mock
+def test_email_falls_back_to_mailto(plugin_ctx: PluginContext) -> None:
+    plugin_ctx.config.general.mailto = "fallback@example.org"
+    route = respx.get(DOI_URL).mock(return_value=httpx.Response(200, json=OA_PAYLOAD))
+    UnpaywallLocator(plugin_ctx).resolve(Paper(identifiers={"doi": "10.1234/abc"}))
+    assert route.calls.last.request.url.params["email"] == "fallback@example.org"
+
+
+@respx.mock
+def test_plugin_email_wins_over_mailto(unpaywall_ctx: PluginContext) -> None:
+    unpaywall_ctx.config.general.mailto = "fallback@example.org"
+    route = respx.get(DOI_URL).mock(return_value=httpx.Response(200, json=OA_PAYLOAD))
+    UnpaywallMetadata(unpaywall_ctx).enrich(Paper(identifiers={"doi": "10.1234/abc"}))
+    assert route.calls.last.request.url.params["email"] == "test@example.org"
+
+
 def test_no_doi_returns_empty(plugin_ctx: PluginContext) -> None:
     assert UnpaywallLocator(plugin_ctx).resolve(Paper(identifiers={"pmid": "1"})) == []

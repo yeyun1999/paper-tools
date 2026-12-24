@@ -1,6 +1,7 @@
 """Unpaywall plugin: Locator + MetadataProvider (OA status / license).
 
-Requires an email (official API policy):
+Requires an email (official API policy), taken from ``plugins.unpaywall.email``
+and falling back to ``general.mailto``:
 ``paper-tools config set plugins.unpaywall.email you@example.com``
 """
 
@@ -32,12 +33,14 @@ _OA_STATUSES = {"gold", "green", "hybrid", "bronze", "closed"}
 class _UnpaywallBase:
     def __init__(self, ctx: PluginContext) -> None:
         self.ctx = ctx
-        self._email = ctx.config.plugin_config("unpaywall").get("email")
+        self._email = (
+            ctx.config.plugin_config("unpaywall").get("email") or ctx.config.general.mailto
+        )
 
     def _fetch(self, doi: str) -> dict[str, Any]:
         if not self._email:
             raise ConfigError(
-                "Unpaywall requires an email. Set it with: "
+                "Unpaywall requires an email. Set plugins.unpaywall.email or general.mailto: "
                 "paper-tools config set plugins.unpaywall.email you@example.com"
             )
         url = API_BASE + quote(doi, safe="/")
