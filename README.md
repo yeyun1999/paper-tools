@@ -37,7 +37,13 @@ AI 助理除 `--json` CLI 外，还可挂载 MCP 服务器（stdio，五个工�
   "mcpServers": {
     "paper-tools": {
       "command": "uvx",
-      "args": ["paper-tools-cli","mcp"]
+      "args": ["paper-tools-cli","mcp"],
+      "env":{
+        "PAPER_TOOLS_MAILTO":"",
+        "PAPER_TOOLS_PUBMED__API_KEY":"your_ncbi_key",
+        "PAPER_TOOLS_OPENALEX__API_KEY":"your_openalex_key",
+        "PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
+      }
     }
   }
 }
