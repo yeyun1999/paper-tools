@@ -7,7 +7,7 @@ description: 使用 paper-tools CLI 或 MCP 检索生物医学文献、补全元
 
 ## Overview
 
-使用 `paper-tools` 完成文献检索、元数据补全、OA 全文定位、下载和文本提取。优先使用 `--json` 或 MCP，确保输出可解析、错误可分支处理。
+使用 `paper-tools-cli` 完成文献检索、元数据补全、OA 全文定位、下载和文本提取。优先使用 `--json` 或 MCP，确保输出可解析、错误可分支处理。
 
 ## 选择工作流
 
@@ -18,7 +18,7 @@ description: 使用 paper-tools CLI 或 MCP 检索生物医学文献、补全元
 
 ## 标准流程
 
-1. 运行 `paper-tools sources --json`，确认所需搜索器、定位器、下载器和提取器已注册。
+1. 运行 `paper-tools-cli sources --json`，确认所需搜索器、定位器、下载器和提取器已注册。
 2. 检索文献，优先选择与目标匹配的单一搜索器；跨源检索使用 `--source all` 或逗号分隔列表。
 3. 需要摘要、作者、OA 状态或出版类型时，对选中文献执行 `get`，或在 `search` 中使用 `--enrich`。
 4. 只需全文链接时执行 `locate`；检查候选的 `format`、`locator` 和 `downloaders`。

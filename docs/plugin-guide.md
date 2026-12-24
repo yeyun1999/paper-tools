@@ -34,7 +34,7 @@ cd paper-tools-mysource
 # 3. 替换 API URL / 查询翻译表 / 响应映射
 uv sync && uv run pytest                 # 独立环境：respx 回放 + 契约测试
 uv pip install -e .                      # 安装进 paper-tools 所在环境
-paper-tools sources --json              # 自动出现你的源
+paper-tools-cli sources --json              # 自动出现你的源
 ```
 
 > 主环境 `uv sync` 会移除未写入主项目依赖的插件包；插件日常安装用 `uv pip install -e`。
@@ -159,8 +159,8 @@ class MyExtractor:
 插件配置一律放 `plugins.<name>.*`：
 
 ```bash
-paper-tools config set plugins.mysource.api_key KEY
-paper-tools config set plugins.mysource.server prod
+paper-tools-cli config set plugins.mysource.api_key KEY
+paper-tools-cli config set plugins.mysource.server prod
 ```
 
 代码内 `self.ctx.config.plugin_config("mysource").get("api_key")`。
@@ -208,7 +208,7 @@ uv build                      # sdist + wheel
 uv publish                    # 需要 PyPI token（UV_PUBLISH_TOKEN）
 # 用户侧：
 uv pip install paper-tools-mysource
-paper-tools sources          # 自动注册
+paper-tools-cli sources          # 自动注册
 ```
 
 - 包名建议 `paper-tools-<source>`；entry-point 名与 `PluginMeta.name` 一致且全局唯一

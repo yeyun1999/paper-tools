@@ -9,7 +9,7 @@
 - **核心场景**：按关键词/字段检索文献元数据与摘要；按 DOI/PMID 等标识符获取开放获取（OA）全文（PDF / JATS XML / 纯文本）。
 - **双用户**：
   - 研究者：Rich 表格、进度提示、可读的错误信息。
-  - AI 助理：所有命令支持 `--json`，字段稳定、退出码明确、错误结构化；后期提供 MCP 服务器（`paper-tools mcp`）。
+  - AI 助理：所有命令支持 `--json`，字段稳定、退出码明确、错误结构化；后期提供 MCP 服务器（`paper-tools-cli mcp`）。
 - **插件化**：五类角色（检索 / 元数据补全 / 全文定位 / 下载 / 提取）都是插件，通过 Python entry points 发现。内置插件与第三方插件走完全相同的机制，`uv pip install paper-tools-xxx` 即自动接入。
 - **环境管理**：uv 单一工具链（`uv sync` / `uv run` / `uv build` / `uv publish`），提交 `uv.lock`。
 
@@ -73,7 +73,7 @@ fetch ID ──► locate → download →（text 时 extract）→ 最终文件
 | XML 解析 | defusedxml | 上游 XML 不可信：禁实体展开/外部实体（防 XXE/billion laughs），兼容正常 JATS DOCTYPE |
 | 配置 | platformdirs + TOML | 跨平台用户配置目录，环境变量覆盖 |
 | 文本提取 | Extractor 插件：jats（内置）、pypdf（默认依赖） | 提取引擎与下载来源正交，可替换；GROBID 等重方案后续以插件接入 |
-| MCP | 官方 `mcp` SDK（默认依赖） | `paper-tools mcp` 子命令，stdio 传输 |
+| MCP | 官方 `mcp` SDK（默认依赖） | `paper-tools-cli mcp` 子命令，stdio 传输 |
 | 质量 | ruff（lint+format）、mypy、pytest + respx | respx 拦截 httpx 做录制回放测试 |
 
 ## 4. 目录结构
@@ -471,22 +471,22 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 
 ```bash
 # 研究者
-paper-tools search "CRISPR base editing" --year-from 2020 --limit 20
-paper-tools search "CRISPR base editing" --enrich          # 补全摘要/OA 状态
-paper-tools locate doi:10.1038/s41586-020-2649-2 --json
-paper-tools download "$FULLTEXT_URL" --output papers/paper.pdf
-paper-tools extract papers/paper.pdf --output papers/paper.txt
-paper-tools fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.pdf
+paper-tools-cli search "CRISPR base editing" --year-from 2020 --limit 20
+paper-tools-cli search "CRISPR base editing" --enrich          # 补全摘要/OA 状态
+paper-tools-cli locate doi:10.1038/s41586-020-2649-2 --json
+paper-tools-cli download "$FULLTEXT_URL" --output papers/paper.pdf
+paper-tools-cli extract papers/paper.pdf --output papers/paper.txt
+paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.pdf
 
 # AI 助理
-paper-tools search "CRISPR base editing" --source pubmed --limit 10 --json
-paper-tools get pmid:12345678 --fields 'title,identifiers.doi,abstract' --json
-paper-tools fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --json
+paper-tools-cli search "CRISPR base editing" --source pubmed --limit 10 --json
+paper-tools-cli get pmid:12345678 --fields 'title,identifiers.doi,abstract' --json
+paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --json
 ```
 
 ## 10. MCP 服务器（M5，已实现）
 
-- 默认依赖官方 SDK `mcp>=2.0`（`MCPServer`），安装后直接运行 `paper-tools mcp`（stdio）。
+- 默认依赖官方 SDK `mcp>=2.0`（`MCPServer`），安装后直接运行 `paper-tools-cli mcp`（stdio）。
 - 直接复用服务层（与 CLI 同一 `context.build_services`），暴露五个工具：
 
 | MCP 工具 | 对应服务 | 返回 |

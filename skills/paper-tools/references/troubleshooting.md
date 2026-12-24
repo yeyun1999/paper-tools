@@ -2,8 +2,8 @@
 
 ## CONFIG
 
-- `plugins.unpaywall.email` 未设置：运行 `paper-tools config set plugins.unpaywall.email <email>`。
-- TOML 无效或值类型错误：运行 `paper-tools config list` 定位问题。
+- `plugins.unpaywall.email` 未设置：运行 `paper-tools-cli config set plugins.unpaywall.email <email>`。
+- TOML 无效或值类型错误：运行 `paper-tools-cli config list` 定位问题。
 - 环境变量覆盖配置文件：检查 `PAPER_TOOLS_*`。
 
 ## UPSTREAM
@@ -36,13 +36,13 @@
 
 ## 插件未发现
 
-- 运行 `paper-tools sources --json` 查看 load warnings。
+- 运行 `paper-tools-cli sources --json` 查看 load warnings。
 - 确认 entry-point group 和类路径正确。
 - 修改入口点后重新安装 editable 包：`uv sync --locked`。
-- Windows 下若 `paper-tools.exe` 被运行中的 MCP 占用，先停止该进程再同步。
+- Windows 下若 `paper-tools-cli.exe` 被运行中的 MCP 占用，先停止该进程再同步。
 
 ## Windows 特定问题
 
 - 非 ASCII 输出乱码：CLI 入口会强制 UTF-8；重定向时保持 UTF-8。
 - `pytest` 出现 `Failed to canonicalize script path`：改用 `python -m pytest`。
-- `paper-tools.exe` 无法删除：检查是否有 `paper-tools mcp` 正在运行。
+- `paper-tools-cli.exe` 无法删除：检查是否有 `paper-tools-cli mcp` 正在运行。

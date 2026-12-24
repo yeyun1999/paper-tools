@@ -7,7 +7,7 @@ bioRxiv / medRxiv 预印本元数据插件（官方 [details API](https://api.bi
 
 - **MetadataProvider**（`id_kinds = {doi}`）：按 DOI 补全标题、摘要、作者、年份、license、
   OA 状态（green）与出版商链接；自动取最新版本；biorxiv 未命中时回退 medrxiv。
-- 配置：`paper-tools config set plugins.biorxiv.server medrxiv` 可改变首选服务器。
+- 配置：`paper-tools-cli config set plugins.biorxiv.server medrxiv` 可改变首选服务器。
 
 > 全文获取不在本插件范围：www.biorxiv.org 对非浏览器客户端返回 403（Cloudflare），
 > Unpaywall 定位链覆盖。
@@ -16,8 +16,8 @@ bioRxiv / medRxiv 预印本元数据插件（官方 [details API](https://api.bi
 
 ```bash
 uv pip install -e ./plugins-biorxiv     # 安装进 paper-tools 所在环境
-paper-tools sources --json      # metadata 角色出现 biorxiv
-paper-tools get doi:10.1101/124305 --source biorxiv --json
+paper-tools-cli sources --json      # metadata 角色出现 biorxiv
+paper-tools-cli get doi:10.1101/124305 --source biorxiv --json
 
 cd plugins-biorxiv
 uv sync && uv run pytest                # 独立环境：respx 回放 + 契约测试

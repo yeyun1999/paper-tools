@@ -5,7 +5,7 @@
 启动 stdio 服务（MCP 支持默认随包安装）：
 
 ```bash
-paper-tools mcp
+paper-tools-cli mcp
 ```
 
 客户端配置：
@@ -14,14 +14,14 @@ paper-tools mcp
 {
   "mcpServers": {
     "paper-tools": {
-      "command": "paper-tools",
+      "command": "paper-tools-cli",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-确保 `paper-tools` 已安装并位于客户端可访问的 `PATH` 中。
+确保 `paper-tools-cli` 已安装并位于客户端可访问的 `PATH` 中。
 
 ## 工具选择
 

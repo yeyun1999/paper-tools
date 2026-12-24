@@ -3,7 +3,7 @@
 ## 在 paper-tools 中
 
 ```bash
-paper-tools search --source crossref --raw '<CROSSREF_QUERY>' --json
+paper-tools-cli search --source crossref --raw '<CROSSREF_QUERY>' --json
 ```
 
 `--raw` 只设置 Crossref `/works` 的 `query` 参数。它不会设置 `query.title`、`query.author`、`query.container-title`、`query.bibliographic` 或 `filter`。
@@ -56,19 +56,19 @@ Crossref 不保证支持 PubMed 风格的 `AND`、`OR`、`NOT`、方括号字段
 ### 关键词
 
 ```bash
-paper-tools search --source crossref --raw 'CRISPR base editing' --json
+paper-tools-cli search --source crossref --raw 'CRISPR base editing' --json
 ```
 
 ### 标题片段
 
 ```bash
-paper-tools search --source crossref --raw 'Molecular basis of base editing' --json
+paper-tools-cli search --source crossref --raw 'Molecular basis of base editing' --json
 ```
 
 ### 作者 + 主题
 
 ```bash
-paper-tools search --source crossref --raw 'Jennifer Doudna CRISPR' --json
+paper-tools-cli search --source crossref --raw 'Jennifer Doudna CRISPR' --json
 ```
 
 作者名只是普通文本，可能匹配作者字段，也可能匹配标题、摘要或其他元数据。
@@ -76,25 +76,25 @@ paper-tools search --source crossref --raw 'Jennifer Doudna CRISPR' --json
 ### 期刊 + 主题
 
 ```bash
-paper-tools search --source crossref --raw 'Nature gene editing review' --json
+paper-tools-cli search --source crossref --raw 'Nature gene editing review' --json
 ```
 
 ### DOI
 
 ```bash
-paper-tools search --source crossref --raw '10.1038/s41586-020-2649-2' --json
+paper-tools-cli search --source crossref --raw '10.1038/s41586-020-2649-2' --json
 ```
 
 如果已经知道 DOI，优先使用：
 
 ```bash
-paper-tools get doi:10.1038/s41586-020-2649-2 --source crossref --json
+paper-tools-cli get doi:10.1038/s41586-020-2649-2 --source crossref --json
 ```
 
 ### 完整参考文献
 
 ```bash
-paper-tools search --source crossref --raw 'Smith J. Advances in base editing. Nature. 2024.' --json
+paper-tools-cli search --source crossref --raw 'Smith J. Advances in base editing. Nature. 2024.' --json
 ```
 
 完整参考文献可能比关键词更精确，但结果依赖 Crossref 已登记元数据的完整度。
@@ -104,7 +104,7 @@ paper-tools search --source crossref --raw 'Smith J. Advances in base editing. N
 paper-tools 的结构化模式：
 
 ```bash
-paper-tools search 'CRISPR' --source crossref --year-from 2023 --year-to 2026 --json
+paper-tools-cli search 'CRISPR' --source crossref --year-from 2023 --year-to 2026 --json
 ```
 
 对应 API 过滤器概念：

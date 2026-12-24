@@ -3,7 +3,7 @@
 ## 在 paper-tools 中
 
 ```bash
-paper-tools search --source semantic_scholar --raw '<SEMANTIC_SCHOLAR_QUERY>' --json
+paper-tools-cli search --source semantic_scholar --raw '<SEMANTIC_SCHOLAR_QUERY>' --json
 ```
 
 `--raw` 只设置 Semantic Scholar `/paper/search` 的 `query` 参数。它不会再附加 `venue`、`year` 或 `openAccessPdf`。
@@ -49,25 +49,25 @@ Semantic Scholar 不保证支持布尔运算符、通配符、字段限定或短
 ### 宽泛检索
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'CRISPR base editing' --json
+paper-tools-cli search --source semantic_scholar --raw 'CRISPR base editing' --json
 ```
 
 ### 更具体
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'CRISPR base editing genetic disease therapy' --json
+paper-tools-cli search --source semantic_scholar --raw 'CRISPR base editing genetic disease therapy' --json
 ```
 
 ### 标题片段
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'Molecular basis of base editing' --json
+paper-tools-cli search --source semantic_scholar --raw 'Molecular basis of base editing' --json
 ```
 
 ### 作者 + 主题
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'Jennifer Doudna CRISPR' --json
+paper-tools-cli search --source semantic_scholar --raw 'Jennifer Doudna CRISPR' --json
 ```
 
 作者名只是查询文本，不保证只匹配作者字段。
@@ -75,19 +75,19 @@ paper-tools search --source semantic_scholar --raw 'Jennifer Doudna CRISPR' --js
 ### DOI
 
 ```bash
-paper-tools search --source semantic_scholar --raw '10.1038/s41586-020-2649-2' --json
+paper-tools-cli search --source semantic_scholar --raw '10.1038/s41586-020-2649-2' --json
 ```
 
 已知 DOI 时优先使用 `get`：
 
 ```bash
-paper-tools get doi:10.1038/s41586-020-2649-2 --source semantic_scholar --json
+paper-tools-cli get doi:10.1038/s41586-020-2649-2 --source semantic_scholar --json
 ```
 
 ### 缩写 + 全称
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'AMR antimicrobial resistance poultry' --json
+paper-tools-cli search --source semantic_scholar --raw 'AMR antimicrobial resistance poultry' --json
 ```
 
 同一概念可用缩写和全称分别查询，然后在客户端合并结果。
@@ -97,9 +97,9 @@ paper-tools search --source semantic_scholar --raw 'AMR antimicrobial resistance
 由于 raw 不支持可靠 OR，可把同义词拆成多次查询：
 
 ```bash
-paper-tools search --source semantic_scholar --raw 'CRISPR base editing' --json
-paper-tools search --source semantic_scholar --raw 'prime editing' --json
-paper-tools search --source semantic_scholar --raw 'gene editing disease therapy' --json
+paper-tools-cli search --source semantic_scholar --raw 'CRISPR base editing' --json
+paper-tools-cli search --source semantic_scholar --raw 'prime editing' --json
+paper-tools-cli search --source semantic_scholar --raw 'gene editing disease therapy' --json
 ```
 
 按 DOI 合并去重。不要用 `OR` 代替这种客户端合并。
@@ -109,7 +109,7 @@ paper-tools search --source semantic_scholar --raw 'gene editing disease therapy
 raw 无法附加这些条件。需要过滤时使用结构化模式：
 
 ```bash
-paper-tools search 'CRISPR' --source semantic_scholar --journal Nature --year-from 2023 --year-to 2026 --oa-only --json
+paper-tools-cli search 'CRISPR' --source semantic_scholar --journal Nature --year-from 2023 --year-to 2026 --oa-only --json
 ```
 
 注意：结构化模式使用普通 `query`，不支持 raw 布尔表达式。若既要复杂表达式又要 OA，建议改用 Europe PMC 或 OpenAlex。
@@ -125,7 +125,7 @@ paper-tools search 'CRISPR' --source semantic_scholar --journal Nature --year-fr
 未配置 API key 时共享配额较紧。配置：
 
 ```bash
-paper-tools config set plugins.semantic_scholar.api_key YOUR_KEY
+paper-tools-cli config set plugins.semantic_scholar.api_key YOUR_KEY
 ```
 
 大量查询时降低并发、增加退避，避免触发 429。paper-tools 的 HTTP 层已实现按 host 限流和重试，但仍需遵守上游政策。

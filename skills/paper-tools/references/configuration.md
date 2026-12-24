@@ -5,11 +5,11 @@
 CLI 选项 > `PAPER_TOOLS_*` 环境变量 > TOML 配置文件 > 默认值。
 
 ```bash
-paper-tools config path
-paper-tools config list --json
-paper-tools config get plugins.unpaywall.email
-paper-tools config set general.timeout 45
-paper-tools config set plugins.openalex.api_key YOUR_KEY
+paper-tools-cli config path
+paper-tools-cli config list --json
+paper-tools-cli config get plugins.unpaywall.email
+paper-tools-cli config set general.timeout 45
+paper-tools-cli config set plugins.openalex.api_key YOUR_KEY
 ```
 
 `config get/list` 会屏蔽 key、token、secret 等敏感值。

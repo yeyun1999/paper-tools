@@ -128,7 +128,7 @@
 
 ```bash
 uv sync                      # 安装/同步环境（含 dev 组）
-paper-tools ...      # 运行 CLI
+paper-tools-cli ...      # 运行 CLI
 uv run pytest                # 测试（-m live 跑真实冒烟）
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src

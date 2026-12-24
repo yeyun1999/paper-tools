@@ -3,11 +3,11 @@
 ## 调用方式
 
 ```bash
-paper-tools --help
-paper-tools <command> --help
+paper-tools-cli --help
+paper-tools-cli <command> --help
 ```
 
-安装后直接执行 `paper-tools`。全局选项可放在子命令前后。
+安装后直接执行 `paper-tools-cli`。全局选项可放在子命令前后。
 
 ## 全局选项
 
@@ -41,26 +41,26 @@ paper-tools <command> --help
 
 ```bash
 # 结构化查询
-paper-tools search "CRISPR base editing" --source pubmed --limit 20 --json
+paper-tools-cli search "CRISPR base editing" --source pubmed --limit 20 --json
 
 # 跨源并发检索
-paper-tools search "CRISPR" --source pubmed,europepmc --limit 20 --json
-paper-tools search "CRISPR" --source all --limit 20 --json
+paper-tools-cli search "CRISPR" --source pubmed,europepmc --limit 20 --json
+paper-tools-cli search "CRISPR" --source all --limit 20 --json
 
 # 原生查询
-paper-tools search --source pubmed --raw 'CRISPR[Title] AND 2023:2026[dp]' --json
+paper-tools-cli search --source pubmed --raw 'CRISPR[Title] AND 2023:2026[dp]' --json
 
 # 补全元数据并裁剪字段
-paper-tools search "CRISPR" --source europepmc --enrich --fields title,identifiers.doi,year,abstract --json
+paper-tools-cli search "CRISPR" --source europepmc --enrich --fields title,identifiers.doi,year,abstract --json
 
 # 数组嵌套投影：只保留每位作者的姓名
-paper-tools get pmid:38308006 --fields 'authors[].name' --json
+paper-tools-cli get pmid:38308006 --fields 'authors[].name' --json
 
 # 返回并尝试补全全部 Paper 字段（覆盖 output.search_fields）
-paper-tools search "CRISPR" --enrich --fields all --json
+paper-tools-cli search "CRISPR" --enrich --fields all --json
 
 # 分页：原样回传 next_cursor
-paper-tools search "CRISPR" --source pubmed --cursor '<next_cursor>' --json
+paper-tools-cli search "CRISPR" --source pubmed --cursor '<next_cursor>' --json
 ```
 
 `--source` 可重复或逗号分隔；`all` 强制全部搜索器。多源 `--limit` 限制每个来源，合并去重后不再截断。
@@ -73,11 +73,11 @@ paper-tools search "CRISPR" --source pubmed --cursor '<next_cursor>' --json
 ## 元数据
 
 ```bash
-paper-tools get pmid:38308006 --json
-paper-tools get doi:10.1038/s41586-020-2649-2 --source crossref --json
+paper-tools-cli get pmid:38308006 --json
+paper-tools-cli get doi:10.1038/s41586-020-2649-2 --source crossref --json
 
 # 多 ID：JSON 输出为 NDJSON
-paper-tools get pmid:38308006 doi:10.1038/s41586-020-2649-2 --fields title,identifiers.doi,year --json
+paper-tools-cli get pmid:38308006 doi:10.1038/s41586-020-2649-2 --fields title,identifiers.doi,year --json
 ```
 
 支持的标识符：`doi:`、`pmid:`、`pmcid:`、`openalex:`、`s2:`、`arxiv:`、DOI URL、裸 DOI 和纯数字 PMID。
@@ -86,13 +86,13 @@ paper-tools get pmid:38308006 doi:10.1038/s41586-020-2649-2 --fields title,ident
 
 ```bash
 # 一键获取
-paper-tools fetch pmcid:PMC13434336 --format pdf --output papers/paper.pdf --json
-paper-tools fetch doi:10.1093/nar/gkag769 --format text --output papers/paper.txt --json
+paper-tools-cli fetch pmcid:PMC13434336 --format pdf --output papers/paper.pdf --json
+paper-tools-cli fetch doi:10.1093/nar/gkag769 --format text --output papers/paper.txt --json
 
 # 分阶段
-paper-tools locate pmcid:PMC13434336 --format xml --json
-paper-tools download "$FULLTEXT_URL" --format xml --output papers/paper.xml --json
-paper-tools extract papers/paper.xml --output papers/paper.txt --json
+paper-tools-cli locate pmcid:PMC13434336 --format xml --json
+paper-tools-cli download "$FULLTEXT_URL" --format xml --output papers/paper.xml --json
+paper-tools-cli extract papers/paper.xml --output papers/paper.txt --json
 ```
 
 - `fetch` 每次只处理一个 ID。

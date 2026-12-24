@@ -20,7 +20,7 @@ my_source = "my_package.plugin:MyLocator"
 my_downloader = "my_package.plugin:MyDownloader"
 ```
 
-安装后运行 `paper-tools sources --json` 检查是否加载。同名注册会覆盖内置插件并产生 warning。
+安装后运行 `paper-tools-cli sources --json` 检查是否加载。同名注册会覆盖内置插件并产生 warning。
 
 ## Locator
 

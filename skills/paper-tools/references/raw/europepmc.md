@@ -3,7 +3,7 @@
 ## 在 paper-tools 中
 
 ```bash
-paper-tools search --source europepmc --raw '<EUROPE_PMC_QUERY>' --json
+paper-tools-cli search --source europepmc --raw '<EUROPE_PMC_QUERY>' --json
 ```
 
 `--raw` 原样传入 Europe PMC REST 搜索接口的 `query` 参数。程序不会把 `--author`、`--journal`、年份或 OA 条件附加到 raw 表达式后面；这些条件与 `--raw` 互斥。
@@ -59,7 +59,7 @@ FIRST_PDATE:2024
 示例：
 
 ```bash
-paper-tools search --source europepmc --raw 'TITLE:CRISPR AND FIRST_PDATE:[2023 TO 2026]' --json
+paper-tools-cli search --source europepmc --raw 'TITLE:CRISPR AND FIRST_PDATE:[2023 TO 2026]' --json
 ```
 
 ## 4. 短语、截断与作者
@@ -94,26 +94,26 @@ CITED_COUNT:100
 ### 近期 OA 研究
 
 ```bash
-paper-tools search --source europepmc --raw '(TITLE:CRISPR OR TITLE_ABS:"base editing") AND FIRST_PDATE:[2023 TO 2026] AND OPEN_ACCESS:y' --json
+paper-tools-cli search --source europepmc --raw '(TITLE:CRISPR OR TITLE_ABS:"base editing") AND FIRST_PDATE:[2023 TO 2026] AND OPEN_ACCESS:y' --json
 ```
 
 ### 作者 + 期刊
 
 ```bash
-paper-tools search --source europepmc --raw 'AUTH:"Smith JA" AND JOURNAL:Nature AND (CRISPR OR "gene editing")' --json
+paper-tools-cli search --source europepmc --raw 'AUTH:"Smith JA" AND JOURNAL:Nature AND (CRISPR OR "gene editing")' --json
 ```
 
 ### 高引用研究
 
 ```bash
-paper-tools search --source europepmc --raw 'TITLE_ABS:"base editing" AND FIRST_PDATE:[2020 TO 2026] AND CITED_COUNT:50' --json
+paper-tools-cli search --source europepmc --raw 'TITLE_ABS:"base editing" AND FIRST_PDATE:[2020 TO 2026] AND CITED_COUNT:50' --json
 ```
 
 ### 精确标识符
 
 ```bash
-paper-tools search --source europepmc --raw 'DOI:10.1038/s41586-020-2649-2' --json
-paper-tools search --source europepmc --raw 'PMCID:PMC13434336' --json
+paper-tools-cli search --source europepmc --raw 'DOI:10.1038/s41586-020-2649-2' --json
+paper-tools-cli search --source europepmc --raw 'PMCID:PMC13434336' --json
 ```
 
 已知标识符时，通常优先使用 `get`。

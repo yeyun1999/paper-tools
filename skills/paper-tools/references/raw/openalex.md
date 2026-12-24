@@ -3,7 +3,7 @@
 ## 在 paper-tools 中
 
 ```bash
-paper-tools search --source openalex --raw '<OPENALEX_SEARCH>' --json
+paper-tools-cli search --source openalex --raw '<OPENALEX_SEARCH>' --json
 ```
 
 `--raw` 原样传入 OpenAlex `/works` 的 `search` 参数。它不会设置 `filter`，也不会切换到 `search.title`、`search.title_and_abstract` 或 `search.exact`。
@@ -144,13 +144,13 @@ OpenAlex GET 请求 URL 上限约为 8190 字节。包含大量 OR 术语的系�
 ### 布尔 + 短语
 
 ```bash
-paper-tools search --source openalex --raw '("base editing" OR "prime editing") AND CRISPR NOT review' --json
+paper-tools-cli search --source openalex --raw '("base editing" OR "prime editing") AND CRISPR NOT review' --json
 ```
 
 ### 标题片段 + 年份概念
 
 ```bash
-paper-tools search --source openalex --raw '"molecular basis" AND editing' --json
+paper-tools-cli search --source openalex --raw '"molecular basis" AND editing' --json
 ```
 
 raw 不能设置年份过滤；需要年份时使用结构化模式。
@@ -158,19 +158,19 @@ raw 不能设置年份过滤；需要年份时使用结构化模式。
 ### 邻近检索
 
 ```bash
-paper-tools search --source openalex --raw '"climate change"~5 health' --json
+paper-tools-cli search --source openalex --raw '"climate change"~5 health' --json
 ```
 
 ### 模糊匹配
 
 ```bash
-paper-tools search --source openalex --raw 'machin~1 learning' --json
+paper-tools-cli search --source openalex --raw 'machin~1 learning' --json
 ```
 
 ### 排除概念
 
 ```bash
-paper-tools search --source openalex --raw '"antimicrobial resistance" AND poultry NOT review' --json
+paper-tools-cli search --source openalex --raw '"antimicrobial resistance" AND poultry NOT review' --json
 ```
 
 ### 作者姓名噪声
@@ -178,7 +178,7 @@ paper-tools search --source openalex --raw '"antimicrobial resistance" AND poult
 不推荐：
 
 ```bash
-paper-tools search --source openalex --raw 'Jennifer Doudna' --json
+paper-tools-cli search --source openalex --raw 'Jennifer Doudna' --json
 ```
 
 推荐先查作者实体，再用作者 ID 过滤 works；或使用其他支持作者字段的搜索器。
@@ -198,7 +198,7 @@ paper-tools search --source openalex --raw 'Jennifer Doudna' --json
 结构化模式示例：
 
 ```bash
-paper-tools search 'CRISPR' --source openalex --year-from 2023 --year-to 2026 --oa-only --json
+paper-tools-cli search 'CRISPR' --source openalex --year-from 2023 --year-to 2026 --oa-only --json
 ```
 
 ## 11. 常见误区

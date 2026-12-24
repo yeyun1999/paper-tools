@@ -3,7 +3,7 @@
 ## 在 paper-tools 中
 
 ```bash
-paper-tools search --source pubmed --raw '<PUBMED_QUERY>' --json
+paper-tools-cli search --source pubmed --raw '<PUBMED_QUERY>' --json
 ```
 
 `--raw` 原样传入 PubMed ESearch 的 `term` 参数。程序不会补齐字段、括号或日期，也不会把其他 CLI 查询条件附加到表达式后面。
@@ -100,7 +100,7 @@ CRISPR[ti] AND editing[ti]
 示例：
 
 ```bash
-paper-tools search --source pubmed --raw 'CRISPR[ti] AND 2023:2026[dp]' --json
+paper-tools-cli search --source pubmed --raw 'CRISPR[ti] AND 2023:2026[dp]' --json
 ```
 
 ## 4. 截断与通配符
@@ -134,8 +134,8 @@ organi*ation*
 - 邻近检索不能与通配符共同使用。
 
 ```bash
-paper-tools search --source pubmed --raw '"patient physician relationship"[tiab:~0]' --json
-paper-tools search --source pubmed --raw '"rationing healthcare"[ti:~2]' --json
+paper-tools-cli search --source pubmed --raw '"patient physician relationship"[tiab:~0]' --json
+paper-tools-cli search --source pubmed --raw '"rationing healthcare"[ti:~2]' --json
 ```
 
 ## 6. 文献类型、亚组与全文限制
@@ -185,9 +185,9 @@ AND (humans[mh] NOT animals[mh])
 ## 8. 标识符精确检索
 
 ```bash
-paper-tools search --source pubmed --raw '38308006[pmid]' --json
-paper-tools search --source pubmed --raw 'PMC13434336[pmcid]' --json
-paper-tools search --source pubmed --raw '10.1038/s41586-020-2649-2[aid]' --json
+paper-tools-cli search --source pubmed --raw '38308006[pmid]' --json
+paper-tools-cli search --source pubmed --raw 'PMC13434336[pmcid]' --json
+paper-tools-cli search --source pubmed --raw '10.1038/s41586-020-2649-2[aid]' --json
 ```
 
 如果已经知道标识符，通常优先使用 `get`，而不是 `search`。
@@ -197,25 +197,25 @@ paper-tools search --source pubmed --raw '10.1038/s41586-020-2649-2[aid]' --json
 ### 近期 OA 研究
 
 ```bash
-paper-tools search --source pubmed --raw '(CRISPR[tiab] OR "base editing"[tiab]) AND 2023:2026[dp] AND free full text[sb] NOT review[pt]' --json
+paper-tools-cli search --source pubmed --raw '(CRISPR[tiab] OR "base editing"[tiab]) AND 2023:2026[dp] AND free full text[sb] NOT review[pt]' --json
 ```
 
 ### 作者 + 期刊 + 主题
 
 ```bash
-paper-tools search --source pubmed --raw 'Smith JA[au] AND Nature[ta] AND (CRISPR[tiab] OR "gene editing"[tiab])' --json
+paper-tools-cli search --source pubmed --raw 'Smith JA[au] AND Nature[ta] AND (CRISPR[tiab] OR "gene editing"[tiab])' --json
 ```
 
 ### 临床问题 PICO
 
 ```bash
-paper-tools search --source pubmed --raw '("type 2 diabetes"[tiab] OR "Diabetes Mellitus, Type 2"[mh]) AND ("SGLT2 inhibitor*"[tiab] OR empagliflozin[tiab]) AND (cardiovascular[tiab] OR "Cardiovascular Diseases"[mh])' --json
+paper-tools-cli search --source pubmed --raw '("type 2 diabetes"[tiab] OR "Diabetes Mellitus, Type 2"[mh]) AND ("SGLT2 inhibitor*"[tiab] OR empagliflozin[tiab]) AND (cardiovascular[tiab] OR "Cardiovascular Diseases"[mh])' --json
 ```
 
 ### 系统综述初检
 
 ```bash
-paper-tools search --source pubmed --raw '("antimicrobial resistance"[tiab] OR "antimicrobial resistance"[mh]) AND (poultry[tiab] OR chickens[mh]) AND (2020:2026[dp])' --json
+paper-tools-cli search --source pubmed --raw '("antimicrobial resistance"[tiab] OR "antimicrobial resistance"[mh]) AND (poultry[tiab] OR chickens[mh]) AND (2020:2026[dp])' --json
 ```
 
 ## 10. Shell 引用
@@ -223,7 +223,7 @@ paper-tools search --source pubmed --raw '("antimicrobial resistance"[tiab] OR "
 包含空格、括号、方括号、双引号或 `*` 时，使用单引号包裹整个表达式：
 
 ```bash
-paper-tools search --source pubmed --raw '("base editing" OR "prime editing") AND 2023:2026[dp]' --json
+paper-tools-cli search --source pubmed --raw '("base editing" OR "prime editing") AND 2023:2026[dp]' --json
 ```
 
 表达式本身包含单引号时，需按 shell 规则转义或改用双引号并转义内部双引号。
