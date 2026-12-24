@@ -14,8 +14,14 @@ paper-tools-cli mcp
 {
   "mcpServers": {
     "paper-tools": {
-      "command": "paper-tools-cli",
-      "args": ["mcp"]
+      "command": "uvx",
+      "args": ["paper-tools-cli","mcp"],
+      "env":{
+        "PAPER_TOOLS_MAILTO":"",
+        "PAPER_TOOLS_PUBMED__API_KEY":"your_ncbi_key",
+        "PAPER_TOOLS_OPENALEX__API_KEY":"your_openalex_key",
+        "PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
+      }
     }
   }
 }
@@ -119,4 +125,3 @@ MCP 业务错误作为 error envelope 返回，不抛异常，也没有进程退
 | `UPSTREAM` | 稍后重试；持续失败时换源或检查网络 |
 | `FULLTEXT_UNAVAILABLE` | 展示出版商链接，说明非 OA；不尝试绕过付费墙 |
 | `CONFIG` | 提示用户修复配置，例如 Unpaywall email 或 API key |
-
