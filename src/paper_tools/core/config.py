@@ -69,11 +69,19 @@ class OutputConfig(BaseModel):
     )
 
 
+class McpConfig(BaseModel):
+    """Defaults for MCP-only tool options that have no CLI counterpart."""
+
+    include_text: bool = False
+    max_chars: int = Field(default=20000, ge=1)
+
+
 class AppConfig(BaseModel):
     general: GeneralConfig = Field(default_factory=GeneralConfig)
     fetch: FetchConfig = Field(default_factory=FetchConfig)
     metadata: MetadataConfig = Field(default_factory=MetadataConfig)
     output: OutputConfig = Field(default_factory=OutputConfig)
+    mcp: McpConfig = Field(default_factory=McpConfig)
     plugins: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
     def plugin_config(self, name: str) -> dict[str, Any]:
@@ -123,8 +131,8 @@ def _apply_env(config: AppConfig) -> None:
             else:
                 setattr(config.general, field, value)
         elif "__" in rest:
-            plugin, _, option = rest.partition("__")
-            if plugin == "output" and option in {"search_fields", "get_fields"}:
+            section, _, option = rest.partition("__")
+            if section == "output" and option in {"search_fields", "get_fields"}:
                 raw_fields: Any = value
                 with contextlib.suppress(tomllib.TOMLDecodeError):
                     raw_fields = tomllib.loads(f"value = {value}")["value"]
@@ -137,8 +145,23 @@ def _apply_env(config: AppConfig) -> None:
                 except ValidationError as exc:
                     raise ConfigError(f"Invalid output configuration: {exc}") from exc
                 config.output = output
-            elif plugin and option:
-                config.plugins.setdefault(plugin, {})[option] = value
+            elif section == "mcp":
+                if option not in {"include_text", "max_chars"}:
+                    raise ConfigError(
+                        f"Unknown mcp option {option!r} in {env_key}; "
+                        "expected include_text or max_chars."
+                    )
+                raw_option: Any = value
+                with contextlib.suppress(tomllib.TOMLDecodeError):
+                    raw_option = tomllib.loads(f"value = {value}")["value"]
+                try:
+                    config.mcp = McpConfig.model_validate(
+                        {**config.mcp.model_dump(), option: raw_option}
+                    )
+                except ValidationError as exc:
+                    raise ConfigError(f"Invalid mcp configuration: {exc}") from exc
+            elif section and option:
+                config.plugins.setdefault(section, {})[option] = value
 
 
 def config_path_for_write(path: Path | None = None) -> Path:
@@ -149,11 +172,11 @@ def config_path_for_write(path: Path | None = None) -> Path:
 def set_config_value(key: str, raw_value: str, path: Path | None = None) -> Path:
     """Set a dotted key in the TOML file (env overrides are not written)."""
     parts = key.split(".")
-    roots = {"general", "fetch", "metadata", "output", "plugins"}
+    roots = {"general", "fetch", "metadata", "output", "mcp", "plugins"}
     if parts[0] not in roots or len(parts) < 2:
         raise UsageError(
             f"Invalid config key {key!r}; expected general.*, fetch.*, metadata.*, "
-            "output.*, plugins.*.*"
+            "output.*, mcp.*, plugins.*.*"
         )
     config_path = config_path_for_write(path)
     data: dict[str, Any] = {}

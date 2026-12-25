@@ -23,10 +23,13 @@ from paper_tools.core.query import Query
 _INSTRUCTIONS = """\
 Literature search and open-access full-text retrieval for biomedical research.
 
-Typical flow: search_papers -> get_paper (full metadata) -> locate_fulltext
-(inspect OA candidates) -> fetch_fulltext (pdf / xml / text). Only official APIs
-and open-access copies are used; closed-access papers return an error envelope
-with code FULLTEXT_UNAVAILABLE and a publisher link instead of full text.
+Typical flow: search_papers -> get_paper_metadata (full metadata) ->
+locate_fulltext_link (inspect OA candidates) -> fetch_fulltext (pdf / xml / text).
+fetch_fulltext can also return a character slice of the body text
+(include_text + max_chars + start) so the file never has to be read separately.
+Only official APIs and open-access copies are used; closed-access papers return
+an error envelope with code FULLTEXT_UNAVAILABLE and a publisher link instead of
+full text.
 
 Every tool returns a JSON object: on success {schema_version, command, data,
 warnings}; on failure {schema_version, error: {code, message, details}}.
@@ -34,6 +37,11 @@ Error codes: USAGE (bad input), UPSTREAM (network/API failure, retry later),
 FULLTEXT_UNAVAILABLE (no OA copy; give the user the publisher link),
 CONFIG (missing configuration, e.g. plugins.unpaywall.email).
 """
+
+_TEXT_FORMATS_ONLY = (
+    "include_text needs a text or xml file; re-run with format='text' for extracted "
+    "plain text (or format='xml' for the JATS source)."
+)
 
 
 def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
@@ -61,6 +69,8 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
     default_output = services.config.fetch.output or "safe article title in the current directory"
     default_search_fields = ",".join(services.config.output.search_fields) or "all"
     default_get_fields = ",".join(services.config.output.get_fields) or "all"
+    default_include_text = services.config.mcp.include_text
+    default_max_chars = services.config.mcp.max_chars
 
     @server.tool(
         description=(
@@ -164,7 +174,7 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             "Identifier: doi:/pmid:/pmcid:/openalex:/s2:/arxiv: prefixed ID or bare DOI."
         )
     )
-    def get_paper(
+    def get_paper_metadata(
         identifier: Annotated[
             str,
             Field(
@@ -217,7 +227,7 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             "and licenses."
         )
     )
-    def locate_fulltext(
+    def locate_fulltext_link(
         identifier: Annotated[str, Field(description="doi:/pmid:/pmcid: ID or bare DOI.")],
         format: Annotated[
             str | None,
@@ -258,7 +268,9 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
         description=(
             "Retrieve open-access full text (pdf|xml|text) for one paper. "
             "Returns a FullText envelope with the local file path, sha256, and "
-            "provenance. Closed-access papers return a FULLTEXT_UNAVAILABLE error "
+            "provenance. With include_text=true it also returns a character slice "
+            "of the stored body text (text or xml files only). "
+            "Closed-access papers return a FULLTEXT_UNAVAILABLE error "
             "envelope with the publisher link; never bypass paywalls."
         )
     )
@@ -300,10 +312,42 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
                 f"Available: {_available('extractor')}."
             ),
         ),
+        include_text: bool = Field(
+            default=default_include_text,
+            description=(
+                "Also return the body text of the stored file (text or xml only; a PDF "
+                "result is a USAGE error). Adds data.text plus data.text_length (total "
+                "characters), data.text_returned_length, and data.text_range "
+                f"{{start, end}} (end exclusive). Default: {default_include_text} "
+                "(config mcp.include_text, env PAPER_TOOLS_MCP__INCLUDE_TEXT)."
+            ),
+        ),
+        max_chars: int = Field(
+            default=default_max_chars,
+            ge=1,
+            description=(
+                "Maximum number of characters returned by include_text. Ignored when "
+                f"include_text is false. Default: {default_max_chars} "
+                "(config mcp.max_chars, env PAPER_TOOLS_MCP__MAX_CHARS)."
+            ),
+        ),
+        start: Annotated[
+            int,
+            Field(
+                ge=0,
+                description=(
+                    "0-based character offset of the first returned character; page through "
+                    "a long body by passing the previous data.text_range.end (default: 0). "
+                    "Ignored when include_text is false."
+                ),
+            ),
+        ] = 0,
     ) -> dict[str, Any]:
         try:
             if format is not None and format not in ("pdf", "xml", "text"):
                 raise UsageError(f"Invalid format {format!r}; expected pdf, xml, or text.")
+            if include_text and format == "pdf":
+                raise UsageError(_TEXT_FORMATS_ONLY)
             artifact_format = cast(ArtifactFormat, format) if format is not None else None
             locator_names = (
                 [name.strip() for name in locator.split(",") if name.strip()] if locator else None
@@ -318,10 +362,20 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
                 downloader=downloader,
                 extractor=extractor,
             )
+            if include_text and result.format == "pdf":
+                raise UsageError(_TEXT_FORMATS_ONLY)
+            data = result.model_dump(mode="json")
+            if include_text:
+                body = Path(result.path).read_text(encoding="utf-8", errors="replace")
+                excerpt = body[start : start + max_chars]
+                data["text"] = excerpt
+                data["text_length"] = len(body)
+                data["text_returned_length"] = len(excerpt)
+                data["text_range"] = {"start": start, "end": start + len(excerpt)}
         except PaperToolsError as exc:
             return _failure(exc)
         warnings = services.registry.load_warnings + warnings
-        return render.success_envelope("fetch", result.model_dump(mode="json"), warnings)
+        return render.success_envelope("fetch", data, warnings)
 
     @server.tool(
         description=(

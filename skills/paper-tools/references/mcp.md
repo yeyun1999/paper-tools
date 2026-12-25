@@ -35,9 +35,9 @@ paper-tools-cli mcp
 |---|---|
 | `list_sources` | 不确定可用搜索器、定位器、下载器或提取器时 |
 | `search_papers` | 按关键词、字段或 raw 语法检索文献 |
-| `get_paper` | 已确定文献标识符，需要完整元数据 |
-| `locate_fulltext` | 已确定文献标识符，需要检查 OA 候选链接、格式和下载器推荐，但不下载 |
-| `fetch_fulltext` | 已确定文献标识符，需要 OA 全文文件或纯文本 |
+| `get_paper_metadata` | 已确定文献标识符，需要完整元数据 |
+| `locate_fulltext_link` | 已确定文献标识符，需要检查 OA 候选链接、格式和下载器推荐，但不下载 |
+| `fetch_fulltext` | 已确定文献标识符，需要 OA 全文文件、纯文本，或直接返回正文字符切片 |
 
 MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 URL 或对本地文件分阶段提取时，使用 CLI。
 
@@ -52,8 +52,8 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
 - 复杂条件：使用目标搜索器的 `raw` 语法，并加载对应 raw 参考文件。
 - 跨源查全：选择多个来源或 `all`，随后按 DOI/PMID 去重。
 
-默认返回的文献可能是浅记录。摘要、作者、OA 状态或出版类型不足时，启用 `enrich`，或对选中文献调用 `get_paper`。
-`search_papers` 与 `get_paper` 都支持逗号分隔的 `fields` 路径；省略时分别使用
+默认返回的文献可能是浅记录。摘要、作者、OA 状态或出版类型不足时，启用 `enrich`，或对选中文献调用 `get_paper_metadata`。
+`search_papers` 与 `get_paper_metadata` 都支持逗号分隔的 `fields` 路径；省略时分别使用
 `output.search_fields` 与 `output.get_fields`。对象用 `.`（如 `identifiers.doi`），数组用
 `[]`（如 `authors[].name`），返回保留原对象/数组结构；传 `fields="all"` 返回全部 Paper
 字段并要求补全全部字段。字段裁剪本身不会让 `search_papers` 自动启用 `enrich`。
@@ -66,15 +66,15 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
 - 标题与目标问题直接相关的记录。
 - 标注为 OA 或已有全文链接的记录。
 
-不要把标题相似但标识符冲突的记录自动合并；必要时调用 `get_paper` 核实。
+不要把标题相似但标识符冲突的记录自动合并；必要时调用 `get_paper_metadata` 核实。
 
 ### 3. 补全元数据
 
-对选中文献调用 `get_paper`。优先使用已有标识符；只有当前来源信息不足时再限定其他 metadata 插件。
+对选中文献调用 `get_paper_metadata`。优先使用已有标识符；只有当前来源信息不足时再限定其他 metadata 插件。
 
 ### 4. 检查全文候选（可选）
 
-调用 `locate_fulltext` 查看排序后的 OA 候选，不下载文件：
+调用 `locate_fulltext_link` 查看排序后的 OA 候选，不下载文件：
 
 - 检查 `format`、`locator`、`downloaders` 和 `license`。
 - 用 `format=pdf|xml|text` 过滤候选；省略时包含 landing page。
@@ -88,6 +88,32 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
 - 需要保留排版、图表或原始全文时，请求 PDF 或 XML。
 - 输出路径应明确、可写，并使用与目标格式一致的扩展名。
 - 让程序使用默认定位器、下载器和提取器；只有诊断或特殊需求时才强制指定插件。
+
+#### 直接返回正文
+
+`include_text=true` 时，工具会在 `data` 中附带落盘文件的正文字符切片，agent 不必再读文件：
+
+| 参数 | 含义 |
+|---|---|
+| `include_text` | 是否返回正文；默认取配置 `mcp.include_text`（内置默认 `false`），此时不返回任何正文字段 |
+| `max_chars` | 本次最多返回的字符数；默认取配置 `mcp.max_chars`（内置默认 `20000`，最小 1） |
+| `start` | 从第几个字符开始返回（0 基）；默认 `0` |
+
+`include_text` 与 `max_chars` 的默认值可用配置文件或环境变量修改（见
+`references/configuration.md`）：`PAPER_TOOLS_MCP__INCLUDE_TEXT`、
+`PAPER_TOOLS_MCP__MAX_CHARS`；单次调用显式传参时覆盖配置。
+
+| 返回字段（`data`） | 含义 |
+|---|---|
+| `text` | 本次返回的正文片段 |
+| `text_length` | 落盘文件正文的总字符数 |
+| `text_returned_length` | 本次返回的字符数 |
+| `text_range` | 本次返回范围 `{start, end}`，`end` 为开区间上界，等于 `start + text_returned_length` |
+
+- 正文按字符（Unicode 码位）计数，不是字节；文件按 UTF-8 解码，无法解码的字节替换为 `U+FFFD`。
+- 长正文分页：把上一次返回的 `text_range.end` 作为下一次的 `start`；`end` 等于 `text_length` 时已读完。
+- `start` 超过正文长度时返回空 `text`（`text_returned_length=0`），不算错误。
+- 仅 text 与 xml 结果可返回正文；PDF 结果（含由扩展名推断出的 PDF）返回 `USAGE` 错误，需要正文时改用 `format="text"`。
 
 ### 6. 消费结果
 

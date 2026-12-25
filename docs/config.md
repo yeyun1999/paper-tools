@@ -38,7 +38,7 @@ paper-tools-cli config set plugins.unpaywall.email you@lab.org
 paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "year"]'
 ```
 
-- 键必须是点分路径，根只能是 `general` / `fetch` / `metadata` / `output` / `plugins`，且至少两段。
+- 键必须是点分路径，根只能是 `general` / `fetch` / `metadata` / `output` / `mcp` / `plugins`，且至少两段。
 - 值按 TOML 字面量解析：`true` / `123` 会写成布尔 / 数字，带引号或含特殊字符的字符串请加引号。
 - 写入前用完整配置模型校验，类型不合法会报 `USAGE`（退出码 2）且不落盘。
 
@@ -57,6 +57,8 @@ paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "y
 | `metadata.enrich_priority` | string[]       | `pubmed, europepmc, crossref, openalex, semantic_scholar, unpaywall`         | 元数据补全链的顺序                                                                     |
 | `output.search_fields`     | string[]       | `title, identifiers.doi, year, cited_by_count, abstract`                     | `search`（CLI 与 MCP）默认输出的 Paper 字段                                            |
 | `output.get_fields`        | string[]       | `title, identifiers.doi, year, cited_by_count, journal, oa_status, abstract` | `get` 默认输出的 Paper 字段                                                            |
+| `mcp.include_text`         | bool           | `false`                                                                      | MCP `fetch_fulltext` 是否默认返回正文；单次调用显式传 `include_text` 时覆盖              |
+| `mcp.max_chars`            | int（≥1）      | `20000`                                                                      | MCP `fetch_fulltext` 默认最多返回的正文字符数；单次调用显式传 `max_chars` 时覆盖          |
 | `plugins.<名字>.<选项>`    | 任意           | `{}`                                                                         | 插件私有配置，内容不做类型校验                                                         |
 
 ### 2.2 字段路径语法（`output.*_fields`、`--fields`、MCP `fields`）
@@ -153,7 +155,26 @@ export PAPER_TOOLS_MAILTO=you@lab.org              # 同时覆盖礼貌池与 Un
 export PAPER_TOOLS_UNPAYWALL__EMAIL=you@lab.org   # 需要单独指定时
 ```
 
-### 3.7 多套配置切换
+### 3.7 MCP 正文返回默认值
+
+让 MCP `fetch_fulltext` 默认带回正文片段，agent 不必再读落盘文件：
+
+```toml
+[mcp]
+include_text = true   # 默认返回正文
+max_chars = 8000      # 每次最多返回 8000 字符
+```
+
+```bash
+export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
+export PAPER_TOOLS_MCP__MAX_CHARS=8000
+```
+
+- 单次调用显式传 `include_text` / `max_chars` 时覆盖配置。
+- 正文按字符计数；`start` 无配置项，默认 `0`，分页时传上一次返回的 `text_range.end`。
+- 仅 text/xml 结果可返回正文，PDF 结果返回 `USAGE`。
+
+### 3.8 多套配置切换
 
 ```bash
 paper-tools-cli --config ~/.config/paper-tools/work.toml search "CRISPR" --json
@@ -174,6 +195,8 @@ MCP 服务器同样适用：`paper-tools-cli --config ./work.toml mcp`。
 | `PAPER_TOOLS_MAILTO`                | `general.mailto`                |
 | `PAPER_TOOLS_OUTPUT__SEARCH_FIELDS` | `output.search_fields`          |
 | `PAPER_TOOLS_OUTPUT__GET_FIELDS`    | `output.get_fields`             |
+| `PAPER_TOOLS_MCP__INCLUDE_TEXT`     | `mcp.include_text`（true/false）|
+| `PAPER_TOOLS_MCP__MAX_CHARS`        | `mcp.max_chars`（≥1 的整数）    |
 | `PAPER_TOOLS_<插件>__<选项>`        | `plugins.<插件>.<选项>`         |
 
 示例：
@@ -189,9 +212,11 @@ export PAPER_TOOLS_OUTPUT__GET_FIELDS='title,abstract,cited_by_count'   # 也接
 
 ### 4.1 注意事项
 
-- **只有 `general`（三个键）与 `output`（两个字段）以及插件命名空间支持环境变量**，
+- **只有 `general`（三个键）、`output`（两个字段）、`mcp`（两个键）以及插件命名空间支持环境变量**，
   `fetch.*` 与 `metadata.*` 目前没有环境变量通道，只能写配置文件或用 CLI 选项。
-- `fetch` / `metadata` / `general` / `output` / `plugins` 是保留命名空间：例如
+- `PAPER_TOOLS_MCP__*` 只接受 `INCLUDE_TEXT` 与 `MAX_CHARS`；其他选项名直接报 `CONFIG`
+  （退出码 5），不会静默写入 `plugins.mcp`。
+- `fetch` / `metadata` / `general` / `output` / `mcp` / `plugins` 是保留命名空间：例如
   `PAPER_TOOLS_FETCH__LOCATORS=pmc_oa` **不会**改动 `fetch.locators`，而是被当成名为
   `fetch` 的插件写入 `plugins.fetch.locators`，且不会有任何报错。排查「设了没反应」时先跑
   `paper-tools-cli config list --json` 确认值落在哪个 section。

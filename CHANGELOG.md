@@ -6,6 +6,28 @@ JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何�
 
 ## [未发布]
 
+## [0.3.2] - 2026-12-25
+
+### 新增
+
+- **MCP `fetch_fulltext` 可直接返回正文**：新增 `include_text`（是否返回正文）、`max_chars`
+  （本次最多返回字符数）与 `start`（起始字符偏移，默认 `0`）。`include_text=true` 时 `data`
+  额外包含 `text`（正文片段）、`text_length`（正文总字符数）、`text_returned_length`
+  （本次返回字符数）与 `text_range`（`{start, end}`，`end` 为开区间上界）。
+  `include_text` / `max_chars` 的默认值可通过配置 `[mcp]`（`mcp.include_text`、
+  `mcp.max_chars`）或环境变量 `PAPER_TOOLS_MCP__INCLUDE_TEXT`、
+  `PAPER_TOOLS_MCP__MAX_CHARS` 修改，内置默认分别为 `false` / `20000`；单次调用显式传参时
+  覆盖配置，`PAPER_TOOLS_MCP__*` 的其他选项名报 `CONFIG`。
+  仅 text/xml 结果可返回正文，PDF 结果返回 `USAGE`。核心模型与 CLI JSON 契约未变，
+  `schema_version` 仍为 1.3。
+
+### 变更
+
+- **MCP 工具重命名（破坏性）**：`get_paper` 改为 `get_paper_metadata`，`locate_fulltext` 改为
+  `locate_fulltext_link`；入参与返回 envelope 不变，客户端需更新工具名。
+
+## [0.3.1] - 2026-12-24
+
 ### 变更
 
 - **Unpaywall 邮箱回退**：未设置 `plugins.unpaywall.email` 时改用 `general.mailto`，两者都缺才报 `CONFIG`；错误信息同步提示两个配置项。

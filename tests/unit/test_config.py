@@ -35,6 +35,8 @@ def test_defaults() -> None:
         "oa_status",
         "abstract",
     ]
+    assert config.mcp.include_text is False
+    assert config.mcp.max_chars == 20000
 
 
 def test_file_loading(tmp_path: Path) -> None:
@@ -74,15 +76,49 @@ def test_invalid_output_env_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         load_config(tmp_path / "config.toml")
 
 
+def test_mcp_file_loading(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("[mcp]\ninclude_text = true\nmax_chars = 500\n", encoding="utf-8")
+    config = load_config(path)
+    assert config.mcp.include_text is True
+    assert config.mcp.max_chars == 500
+
+
+def test_mcp_env_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("[mcp]\ninclude_text = true\nmax_chars = 500\n", encoding="utf-8")
+    monkeypatch.setenv("PAPER_TOOLS_MCP__INCLUDE_TEXT", "false")
+    monkeypatch.setenv("PAPER_TOOLS_MCP__MAX_CHARS", "1200")
+    config = load_config(path)
+    assert config.mcp.include_text is False
+    assert config.mcp.max_chars == 1200
+
+
+def test_invalid_mcp_env_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_MCP__MAX_CHARS", "abc")
+    with pytest.raises(ConfigError, match="Invalid mcp configuration"):
+        load_config(tmp_path / "config.toml")
+
+
+def test_unknown_mcp_env_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_MCP__MAX_CHAR", "500")
+    with pytest.raises(ConfigError, match="Unknown mcp option"):
+        load_config(tmp_path / "config.toml")
+
+
 def test_set_and_reload(tmp_path: Path) -> None:
     path = tmp_path / "config.toml"
     set_config_value("plugins.unpaywall.email", "me@lab.org", path)
     set_config_value("general.timeout", "45", path)
     set_config_value("output.search_fields", '["title", "identifiers.doi"]', path)
+    set_config_value("mcp.include_text", "true", path)
+    set_config_value("mcp.max_chars", "800", path)
     config = load_config(path)
     assert config.plugin_config("unpaywall")["email"] == "me@lab.org"
     assert config.general.timeout == 45.0
     assert config.output.search_fields == ["title", "identifiers.doi"]
+    assert config.mcp.include_text is True
+    assert config.mcp.max_chars == 800
 
 
 def test_set_invalid_key(tmp_path: Path) -> None:
@@ -93,6 +129,11 @@ def test_set_invalid_key(tmp_path: Path) -> None:
 def test_set_invalid_value(tmp_path: Path) -> None:
     with pytest.raises(UsageError):
         set_config_value("general.timeout", "not-a-number", tmp_path / "c.toml")
+
+
+def test_set_invalid_mcp_value(tmp_path: Path) -> None:
+    with pytest.raises(UsageError):
+        set_config_value("mcp.max_chars", "0", tmp_path / "c.toml")
 
 
 def test_mask_secrets() -> None:

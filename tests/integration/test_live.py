@@ -292,7 +292,9 @@ def test_mcp_stdio_full_flow_live(tmp_path: Path) -> None:
             )
             assert "data" in search, search
             pmid = search["data"]["items"][0]["identifiers"]["pmid"]
-            got = payload(await session.call_tool("get_paper", {"identifier": f"pmid:{pmid}"}))
+            got = payload(
+                await session.call_tool("get_paper_metadata", {"identifier": f"pmid:{pmid}"})
+            )
             assert got["data"]["title"], got
             fetched = payload(
                 await session.call_tool(

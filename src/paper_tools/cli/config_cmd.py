@@ -52,7 +52,7 @@ def set_value(
     key: Annotated[
         str,
         typer.Argument(
-            help="Dotted key: general.*, fetch.*, metadata.*, output.*, or plugins.<name>.*"
+            help="Dotted key: general.*, fetch.*, metadata.*, output.*, mcp.*, or plugins.<name>.*"
         ),
     ],
     value: Annotated[

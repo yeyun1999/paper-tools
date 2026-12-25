@@ -34,6 +34,10 @@ enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "semantic_scho
 search_fields = ["title", "identifiers.doi", "year", "cited_by_count", "abstract"]
 get_fields = ["title", "identifiers.doi", "year", "cited_by_count", "journal", "oa_status", "abstract"]
 
+[mcp]
+include_text = false   # fetch_fulltext 是否默认返回正文
+max_chars = 20000      # fetch_fulltext 默认最多返回的字符数
+
 [plugins.unpaywall]
 email = "you@lab.org"
 
@@ -54,6 +58,9 @@ api_key = "YOUR_KEY"
 - 字段裁剪只改变输出，不会自动触发补全；`search` 仍需 `--enrich` 或 MCP `enrich=true`
   才能填充摘要等元数据。`get` 与启用补全的 `search` 会按所选字段继续补全；补全链不维护
   汇总缓存，上游响应由各 provider 的 HTTP 缓存复用。
+- `mcp.include_text` 与 `mcp.max_chars` 只作用于 MCP `fetch_fulltext`：分别控制默认是否返回
+  正文、默认最多返回的字符数（最小 1）。单次调用显式传入 `include_text` / `max_chars` 时覆盖
+  配置；`start` 没有配置项，始终默认 `0`。
 
 ## 环境变量
 
@@ -66,9 +73,12 @@ export PAPER_TOOLS_OPENALEX__API_KEY=YOUR_KEY
 export PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY=YOUR_KEY
 export PAPER_TOOLS_OUTPUT__SEARCH_FIELDS='["title", "identifiers.doi", "year"]'
 export PAPER_TOOLS_OUTPUT__GET_FIELDS='["title", "abstract", "cited_by_count"]'
+export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
+export PAPER_TOOLS_MCP__MAX_CHARS=8000
 ```
 
-插件与 output 选项使用双下划线分隔命名空间和选项名。
+插件与 output、mcp 选项使用双下划线分隔命名空间和选项名。`PAPER_TOOLS_MCP__*` 只接受
+`INCLUDE_TEXT`（true/false）与 `MAX_CHARS`（≥1 的整数），其他选项名会报 `CONFIG`。
 
 ## 缓存
 

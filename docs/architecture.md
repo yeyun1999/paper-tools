@@ -492,9 +492,9 @@ paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --
 | MCP 工具 | 对应服务 | 返回 |
 |---|---|---|
 | `search_papers` | SearchService.search（可选 enrich） | SearchPage envelope |
-| `get_paper` | MetadataService 补全链 | Paper envelope |
-| `locate_fulltext` | FetchService.locate | FullTextLinks envelope（候选链接、格式、下载器推荐，不下载） |
-| `fetch_fulltext` | FetchService（定位→下载→提取） | FullText envelope（含落盘路径） |
+| `get_paper_metadata` | MetadataService 补全链 | Paper envelope |
+| `locate_fulltext_link` | FetchService.locate | FullTextLinks envelope（候选链接、格式、下载器推荐，不下载） |
+| `fetch_fulltext` | FetchService（定位→下载→提取） | FullText envelope（含落盘路径）；`include_text` 时附带正文字符切片 |
 | `list_sources` | PluginRegistry.describe | 五角色插件清单 envelope |
 
 - 入参语义与 CLI 选项同源（pydantic `Field` 注解生成 inputSchema）；返回与 `--json` 完全一致的 success/error envelope（schema_version 1.3）。业务错误不抛异常，而是返回 `{"error": {code, message, details}}` envelope，agent 按 `error.code` 分支处理。
@@ -537,6 +537,10 @@ enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "semantic_scho
 [output]
 search_fields = ["title", "identifiers.doi", "year", "cited_by_count", "abstract"]
 get_fields = ["title", "identifiers.doi", "year", "cited_by_count", "journal", "oa_status", "abstract"]
+
+[mcp]
+include_text = false            # MCP fetch_fulltext 是否默认返回正文；或 PAPER_TOOLS_MCP__INCLUDE_TEXT
+max_chars = 20000               # MCP fetch_fulltext 默认最多返回字符数；或 PAPER_TOOLS_MCP__MAX_CHARS
 
 ```
 
