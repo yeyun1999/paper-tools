@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pytest
+from typer.main import get_command
 from typer.testing import CliRunner
 
 from paper_tools import __version__
@@ -599,10 +600,10 @@ def test_help_lists_available_plugins_and_descriptions() -> None:
 
 
 def test_shell_completion_is_wired_up() -> None:
-    root = CliRunner(env={"COLUMNS": "200"}).invoke(app, ["--help"])
-    assert root.exit_code == 0
-    assert "--install-completion" in root.stdout
-    assert "--show-completion" in root.stdout
+    # Read the flags off the built command: rendered --help truncates long option
+    # names on narrow terminals, so it cannot be asserted on portably.
+    flags = {opt for param in get_command(app).params for opt in param.opts}
+    assert {"--install-completion", "--show-completion"} <= flags
     assert _normalize_args(["skill", "list", "--show-completion"]) == [
         "--show-completion",
         "skill",
