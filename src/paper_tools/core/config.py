@@ -1,8 +1,10 @@
 """Configuration: TOML file < environment variables < CLI options.
 
-Plugin env override convention: ``PAPER_TOOLS_<PLUGIN>__<KEY>`` (double
-underscore separates plugin namespace from option), e.g.
-``PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY``.
+Every key is settable from the environment as ``PAPER_TOOLS_<SECTION>__<KEY>``
+(case-insensitive), e.g. ``PAPER_TOOLS_GENERAL__TIMEOUT`` or
+``PAPER_TOOLS_MCP__MAX_CHARS``. Plugin options use
+``PAPER_TOOLS_PLUGINS__<NAME>__<OPTION>``. Values are parsed as TOML literals
+and fall back to plain strings; unknown sections or keys raise ``ConfigError``.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import contextlib
 import os
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, get_origin
 
 import platformdirs
 import tomli_w
@@ -88,13 +90,33 @@ class AppConfig(BaseModel):
         return self.plugins.get(name, {})
 
 
+_SECTIONS: dict[str, type[BaseModel]] = {
+    "general": GeneralConfig,
+    "fetch": FetchConfig,
+    "metadata": MetadataConfig,
+    "output": OutputConfig,
+    "mcp": McpConfig,
+}
+_PLUGIN_SECTION = "plugins"
+_SECTION_NAMES = ", ".join([*_SECTIONS, _PLUGIN_SECTION])
+
+
 def default_config_path() -> Path:
     return Path(platformdirs.user_config_dir("paper-tools", appauthor=False)) / "config.toml"
 
 
+def _env_config_path() -> Path | None:
+    """Read ``PAPER_TOOLS_CONFIG`` case-insensitively."""
+    target = f"{_ENV_PREFIX}CONFIG"
+    for env_key, value in os.environ.items():
+        if env_key.upper() == target:
+            return Path(value)
+    return None
+
+
 def load_config(path: Path | None = None) -> AppConfig:
-    env_path = os.environ.get(f"{_ENV_PREFIX}CONFIG")
-    config_path = path or (Path(env_path) if env_path else default_config_path())
+    env_path = _env_config_path()
+    config_path = path or (env_path if env_path else default_config_path())
     data: dict[str, Any] = {}
     if config_path.exists():
         try:
@@ -109,64 +131,69 @@ def load_config(path: Path | None = None) -> AppConfig:
     return config
 
 
+def _parse_env_value(raw: str) -> Any:
+    """Parse an env value as a TOML literal, falling back to the raw string."""
+    with contextlib.suppress(tomllib.TOMLDecodeError):
+        return tomllib.loads(f"value = {raw}")["value"]
+    return raw
+
+
 def _apply_env(config: AppConfig) -> None:
-    general_map = {
-        "default_source": "default_source",
-        "timeout": "timeout",
-        "mailto": "mailto",
-    }
-    for env_key, value in os.environ.items():
-        if not env_key.startswith(_ENV_PREFIX):
+    """Overlay ``PAPER_TOOLS_<SECTION>__<KEY>`` variables onto the loaded config.
+
+    Args:
+        config: Configuration to mutate in place.
+
+    Raises:
+        ConfigError: If a variable is malformed, names an unknown section or key,
+            or carries a value the section model rejects.
+    """
+    for env_key, raw in os.environ.items():
+        if not env_key.upper().startswith(_ENV_PREFIX):
             continue
         rest = env_key[len(_ENV_PREFIX) :].lower()
         if rest == "config":
             continue
-        if rest in general_map:
-            field = general_map[rest]
-            if field == "timeout":
-                try:
-                    setattr(config.general, field, float(value))
-                except ValueError as exc:
-                    raise ConfigError(f"{env_key} must be a number") from exc
-            else:
-                setattr(config.general, field, value)
-        elif "__" in rest:
-            section, _, option = rest.partition("__")
-            if section == "output" and option in {"search_fields", "get_fields"}:
-                raw_fields: Any = value
-                with contextlib.suppress(tomllib.TOMLDecodeError):
-                    raw_fields = tomllib.loads(f"value = {value}")["value"]
-                if isinstance(raw_fields, str):
-                    raw_fields = [field.strip() for field in raw_fields.split(",") if field.strip()]
-                try:
-                    output = OutputConfig.model_validate(
-                        {**config.output.model_dump(), option: raw_fields}
-                    )
-                except ValidationError as exc:
-                    raise ConfigError(f"Invalid output configuration: {exc}") from exc
-                config.output = output
-            elif section == "mcp":
-                if option not in {"include_text", "max_chars"}:
-                    raise ConfigError(
-                        f"Unknown mcp option {option!r} in {env_key}; "
-                        "expected include_text or max_chars."
-                    )
-                raw_option: Any = value
-                with contextlib.suppress(tomllib.TOMLDecodeError):
-                    raw_option = tomllib.loads(f"value = {value}")["value"]
-                try:
-                    config.mcp = McpConfig.model_validate(
-                        {**config.mcp.model_dump(), option: raw_option}
-                    )
-                except ValidationError as exc:
-                    raise ConfigError(f"Invalid mcp configuration: {exc}") from exc
-            elif section and option:
-                config.plugins.setdefault(section, {})[option] = value
+        section, separator, key = rest.partition("__")
+        if not separator or not section or not key:
+            raise ConfigError(
+                f"Invalid environment variable {env_key}; expected "
+                f"{_ENV_PREFIX}<SECTION>__<KEY> (sections: {_SECTION_NAMES})."
+            )
+        value = _parse_env_value(raw)
+        if section == _PLUGIN_SECTION:
+            plugin, plugin_separator, option = key.partition("__")
+            if not plugin_separator or not plugin or not option:
+                raise ConfigError(
+                    f"Invalid environment variable {env_key}; expected "
+                    f"{_ENV_PREFIX}PLUGINS__<NAME>__<OPTION>."
+                )
+            config.plugins.setdefault(plugin, {})[option] = value
+            continue
+        model = _SECTIONS.get(section)
+        if model is None:
+            raise ConfigError(
+                f"Unknown config section {section!r} in {env_key}; "
+                f"expected one of {_SECTION_NAMES}."
+            )
+        if key not in model.model_fields:
+            raise ConfigError(
+                f"Unknown config key {section}.{key} in {env_key}; "
+                f"expected one of {', '.join(model.model_fields)}."
+            )
+        field = model.model_fields[key]
+        if isinstance(value, str) and get_origin(field.annotation) is list:
+            value = [item.strip() for item in value.split(",") if item.strip()]
+        try:
+            updated = model.model_validate({**getattr(config, section).model_dump(), key: value})
+        except ValidationError as exc:
+            raise ConfigError(f"Invalid value for {env_key}: {exc}") from exc
+        setattr(config, section, updated)
 
 
 def config_path_for_write(path: Path | None = None) -> Path:
-    env_path = os.environ.get(f"{_ENV_PREFIX}CONFIG")
-    return path or (Path(env_path) if env_path else default_config_path())
+    env_path = _env_config_path()
+    return path or (env_path if env_path else default_config_path())
 
 
 def set_config_value(key: str, raw_value: str, path: Path | None = None) -> Path:

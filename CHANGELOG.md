@@ -8,6 +8,13 @@ JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何�
 
 ### 变更
 
+- **环境变量统一为 `PAPER_TOOLS_<第一级>__<第二级>`（破坏性）**：所有配置键（含此前没有
+  环境变量通道的 `fetch.*` 与 `metadata.*`）都可由环境变量设置，变量名不区分大小写；插件改为
+  `PAPER_TOOLS_PLUGINS__<名字>__<选项>`。取值先按 TOML 字面量解析、失败按普通字符串，再交给
+  对应 section 的模型校验（列表字段额外接受逗号分隔）。未知 section、已知 section 下的未知键、
+  缺少双下划线的变量一律报 `CONFIG`，不再静默写入 `plugins`。
+  旧的扁平写法（`PAPER_TOOLS_TIMEOUT` / `PAPER_TOOLS_MAILTO` / `PAPER_TOOLS_DEFAULT_SOURCE`）
+  与旧的插件写法（`PAPER_TOOLS_UNPAYWALL__EMAIL` 等）已移除；`PAPER_TOOLS_CONFIG` 不变。
 - **MCP `fetch_fulltext` 默认格式改为 text**：未传 `format` 且输出路径（含配置 `fetch.output`）
   没有可识别扩展名时，默认下载并提取纯文本；显式 `format` 与 `.pdf` / `.xml` / `.txt`
   扩展名推断仍然优先。CLI `fetch` 的默认格式不变，仍为 pdf。

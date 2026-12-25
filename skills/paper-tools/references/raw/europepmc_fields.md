@@ -1,6 +1,6 @@
-## Appendix 1：Indexed Fields（索引字段）
+# Appendix 1：Indexed Fields（索引字段）
 
-### 1. Core bibliographic（核心书目信息）
+## 1. Core bibliographic（核心书目信息）
 
 | Field | Description | Example |
 |---|---|---|
@@ -30,7 +30,7 @@
 | `AUTH_MAN:` | 检索经稿件投稿系统提交的文章 | `AUTH_MAN:y` |
 | `AUTH_MAN_ID:` | 通过稿件投稿 ID 查找文章 | `AUTH_MAN_ID:EMS59581` |
 
-### 2. Article metadata（文章元数据）
+## 2. Article metadata（文章元数据）
 
 | Field | Description | Example |
 |---|---|---|
@@ -48,7 +48,7 @@
 | `PUB_TYPE:` | 按出版物类型限定 | `PUB_TYPE:review`，`PUB_TYPE:"retraction of publication"` |
 | `HAS_VERSION_EVALUATIONS:` | 限定结果为带有同行评审/评估的文章或其任一版本 | `HAS_VERSION_EVALUATIONS:y`；`HAS_VERSION_EVALUATIONS:n` |
 
-### 3. Full text availability（全文可获取性）
+## 3. Full text availability（全文可获取性）
 
 | Field | Description | Example |
 |---|---|---|
@@ -59,7 +59,7 @@
 | `IN_EPMC:` | 按 Europe PMC 中是否有全文限定 | `IN_EPMC:y` |
 | `HAS_PDF:` | 按是否有全文 PDF 版本限定 | `HAS_PDF:y` |
 
-### 4. Collection metadata（馆藏元数据）
+## 4. Collection metadata（馆藏元数据）
 
 | Field | Description | Example |
 |---|---|---|
@@ -76,13 +76,13 @@
 | `HAS_SUPPL:` | 列出带有补充数据（如电子表格、视频文件等）的文章 | `HAS_SUPPL:y` |
 | `LABS_PUBS:` | 按提供方 ID 列出含外部链接的文章 | `LABS_PUBS:1001` |
 
-### 5. Content set filter（内容集过滤）
+## 5. Content set filter（内容集过滤）
 
 | Field | Description | Example |
 |---|---|---|
 | `SB:` | 限定结果为 EuroFIR 子集 | `SB:eurofir` |
 
-### 6. Books（图书）
+## 6. Books（图书）
 
 | Field | Description | Example |
 |---|---|---|
@@ -92,7 +92,7 @@
 | `HAS_BOOK:` | 列出 Europe PMC Bookshelf 上的全文图书 | `HAS_BOOK:y` |
 | `BOOK_ID:` | 通过指定其 `NBK` 编号查找 Europe PMC Bookshelf 上的全文图书 | `BOOK_ID:NBK27326` |
 
-### 7. Database cross references（数据库交叉引用）
+## 7. Database cross references（数据库交叉引用）
 
 | Field | Description | Example |
 |---|---|---|
@@ -118,14 +118,14 @@
 | `CITED:` | 检索被引用 N 次的出版物 | `CITED:100` |
 | `REFFED_BY:` | 检索引用指定文章的出版物，格式 `ID_source`（来源见第 3 节） | `REFFED_BY:9497246_med` |
 
-### 8. Database citations（数据库引用）
+## 8. Database citations（数据库引用）
 
 | Field | Description | Example |
 |---|---|---|
 | `ACCESSION_ID:` | 查找含指定登录号（accession number）的文章 | `ACCESSION_ID:A12360` |
 | `ACCESSION_TYPE:` | 查找引用某类数据库记录的文章，各类型取值如下 | `ACCESSION_TYPE:arrayexpress`（ArrayExpress 记录）`bioproject`（欧洲核苷酸档案中的 BioProject 记录）`biosample`（BioSamples 记录）`doi`（数据 DOI）`ega`（欧洲基因组-表型档案 EGA 记录）`emdb`（电子显微镜数据 bank EMDB 中的 EM 资源记录）`ensembl`（Ensembl 记录）`eudract`（EU Clinical Trials Register 的 EudraCT 记录）`gen`（欧洲核苷酸档案记录）`go`（Gene Ontology 记录）`interpro`（InterPro 记录）`nct`（美国 NIH ClinicalTrials.gov 注册库的 NCT 临床研究记录）`omim`（OMIM 记录）`pdb`（欧洲蛋白质数据库 PDB 记录）`pfam`（蛋白家族 Pfam 记录）`pxd`（ProteomeXchange 记录）`refseq`（参考序列数据库 RefSeq 记录）`refsnp`（dbSNP 短遗传变异数据库 RefSNP 记录）`sprot`（蛋白质序列与功能信息资源 UniProt 记录）`treefam`（动物基因树数据库 TreeFam 记录） |
 
-### 9. Section-level search（章节级检索）
+## 9. Section-level search（章节级检索）
 
 | Field | Description | Example |
 |---|---|---|

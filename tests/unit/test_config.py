@@ -53,11 +53,56 @@ def test_file_loading(tmp_path: Path) -> None:
 def test_env_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "config.toml"
     path.write_text("[general]\ntimeout = 10\n", encoding="utf-8")
-    monkeypatch.setenv("PAPER_TOOLS_TIMEOUT", "99")
-    monkeypatch.setenv("PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY", "secret123")
+    monkeypatch.setenv("PAPER_TOOLS_GENERAL__TIMEOUT", "99")
+    monkeypatch.setenv("PAPER_TOOLS_PLUGINS__SEMANTIC_SCHOLAR__API_KEY", "secret123")
     config = load_config(path)
     assert config.general.timeout == 99.0
     assert config.plugin_config("semantic_scholar")["api_key"] == "secret123"
+
+
+def test_env_covers_every_section(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_GENERAL__DEFAULT_SOURCE", "europepmc")
+    monkeypatch.setenv("PAPER_TOOLS_GENERAL__MAILTO", "me@lab.org")
+    monkeypatch.setenv("PAPER_TOOLS_FETCH__OUTPUT", "./papers/latest.pdf")
+    monkeypatch.setenv("PAPER_TOOLS_FETCH__LOCATORS", "europepmc, pmc_oa")
+    monkeypatch.setenv("PAPER_TOOLS_FETCH__FORMAT_PRIORITY", '["xml", "pdf"]')
+    monkeypatch.setenv("PAPER_TOOLS_METADATA__ENRICH_PRIORITY", "pubmed,unpaywall")
+    config = load_config(tmp_path / "config.toml")
+    assert config.general.default_source == "europepmc"
+    assert config.general.mailto == "me@lab.org"
+    assert config.fetch.output == "./papers/latest.pdf"
+    assert config.fetch.locators == ["europepmc", "pmc_oa"]
+    assert config.fetch.format_priority == ["xml", "pdf"]
+    assert config.metadata.enrich_priority == ["pubmed", "unpaywall"]
+
+
+def test_env_names_are_case_insensitive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("Paper_Tools_General__Timeout", "12")
+    monkeypatch.setenv("paper_tools_mcp__max_chars", "700")
+    config = load_config(tmp_path / "config.toml")
+    assert config.general.timeout == 12.0
+    assert config.mcp.max_chars == 700
+
+
+def test_env_config_path_is_case_insensitive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text('[general]\ndefault_source = "crossref"\n', encoding="utf-8")
+    monkeypatch.setenv("paper_tools_config", str(path))
+    assert load_config().general.default_source == "crossref"
+
+
+def test_plugin_env_values_use_toml_literals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_PLUGINS__BIORXIV__SERVER", "medrxiv")
+    monkeypatch.setenv("PAPER_TOOLS_PLUGINS__DEMO__ENABLED", "true")
+    monkeypatch.setenv("PAPER_TOOLS_PLUGINS__DEMO__RETRIES", "3")
+    config = load_config(tmp_path / "config.toml")
+    assert config.plugin_config("biorxiv")["server"] == "medrxiv"
+    assert config.plugin_config("demo")["enabled"] is True
+    assert config.plugin_config("demo")["retries"] == 3
 
 
 def test_output_env_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -72,7 +117,7 @@ def test_output_env_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 def test_invalid_output_env_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PAPER_TOOLS_OUTPUT__SEARCH_FIELDS", "42")
-    with pytest.raises(ConfigError, match="Invalid output configuration"):
+    with pytest.raises(ConfigError, match="Invalid value for PAPER_TOOLS_OUTPUT__SEARCH_FIELDS"):
         load_config(tmp_path / "config.toml")
 
 
@@ -96,13 +141,33 @@ def test_mcp_env_overrides_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 def test_invalid_mcp_env_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PAPER_TOOLS_MCP__MAX_CHARS", "abc")
-    with pytest.raises(ConfigError, match="Invalid mcp configuration"):
+    with pytest.raises(ConfigError, match="Invalid value for PAPER_TOOLS_MCP__MAX_CHARS"):
         load_config(tmp_path / "config.toml")
 
 
-def test_unknown_mcp_env_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unknown_key_in_known_section(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PAPER_TOOLS_MCP__MAX_CHAR", "500")
-    with pytest.raises(ConfigError, match="Unknown mcp option"):
+    with pytest.raises(ConfigError, match=r"Unknown config key mcp\.max_char"):
+        load_config(tmp_path / "config.toml")
+
+
+def test_unknown_section_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_UNPAYWALL__EMAIL", "me@lab.org")
+    with pytest.raises(ConfigError, match="Unknown config section 'unpaywall'"):
+        load_config(tmp_path / "config.toml")
+
+
+def test_legacy_flat_general_env_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_TIMEOUT", "45")
+    with pytest.raises(ConfigError, match="Invalid environment variable PAPER_TOOLS_TIMEOUT"):
+        load_config(tmp_path / "config.toml")
+
+
+def test_plugin_env_requires_option(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PAPER_TOOLS_PLUGINS__UNPAYWALL", "x")
+    with pytest.raises(ConfigError, match="PAPER_TOOLS_PLUGINS__<NAME>__<OPTION>"):
         load_config(tmp_path / "config.toml")
 
 

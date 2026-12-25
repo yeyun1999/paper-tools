@@ -2,14 +2,14 @@
 
 > 面向生物医学研究者的文献检索与全文获取 CLI。人类与 AI 助理双用户，检索、元数据补全、全文定位、下载、文本提取五类能力全部插件化，uv 管理环境。
 >
-> 状态：设计稿 v2（待评审）。v2 变更：插件接口由 2 类扩展为 5 类角色（Searcher / MetadataProvider / Locator / Downloader / Extractor），新增元数据补全链与文本提取流水线。后续 CLI 增量：`locate` / `download` / `extract` 独立命令与 `fetch` 一键流程并存。配套开发计划见 [roadmap.md](roadmap.md)。
+> 状态：已实现（v0.3.2）。插件接口为 5 类角色（Searcher / MetadataProvider / Locator / Downloader / Extractor），`locate` / `download` / `extract` 独立命令与 `fetch` 一键流程并存，MCP 服务器随包内置。配套开发计划见 [roadmap.md](roadmap.md)。
 
 ## 1. 定位与设计目标
 
 - **核心场景**：按关键词/字段检索文献元数据与摘要；按 DOI/PMID 等标识符获取开放获取（OA）全文（PDF / JATS XML / 纯文本）。
 - **双用户**：
   - 研究者：Rich 表格、进度提示、可读的错误信息。
-  - AI 助理：所有命令支持 `--json`，字段稳定、退出码明确、错误结构化；后期提供 MCP 服务器（`paper-tools-cli mcp`）。
+  - AI 助理：所有命令支持 `--json`，字段稳定、退出码明确、错误结构化；另内置 MCP 服务器（`paper-tools-cli mcp`）。
 - **插件化**：五类角色（检索 / 元数据补全 / 全文定位 / 下载 / 提取）都是插件，通过 Python entry points 发现。内置插件与第三方插件走完全相同的机制，`uv pip install paper-tools-xxx` 即自动接入。
 - **环境管理**：uv 单一工具链（`uv sync` / `uv run` / `uv build` / `uv publish`），提交 `uv.lock`。
 
@@ -86,16 +86,18 @@ paper-tools/
 ├── README.md
 ├── docs/
 │   ├── architecture.md         # 本文档
+│   ├── config.md               # 配置与环境变量指南
 │   ├── roadmap.md              # 开发计划
-│   └── plugin-guide.md         # 插件开发指南（M6 交付）
+│   └── plugin-guide.md         # 插件开发指南
+├── skills/paper-tools/         # AI 助理 skill（SKILL.md + references/）
 ├── src/paper_tools/
 │   ├── __init__.py             # __version__
 │   ├── __main__.py             # python -m paper_tools
 │   ├── cli/
 │   │   ├── app.py              # Typer 根应用、全局选项、异常→退出码映射
 │   │   ├── search.py / get.py / fetch.py / fulltext.py
-│   │   ├── plugins.py          # sources 命令
-│   │   ├── config.py / cache.py / schema.py / mcp.py
+│   │   ├── inventory.py        # sources 命令
+│   │   ├── config_cmd.py / cache_cmd.py / schema.py / mcp_cmd.py
 │   │   └── render.py           # Rich 表格与 JSON 双输出
 │   ├── core/
 │   │   ├── models.py           # Paper / Identifier / SearchPage / FullText ...
@@ -103,7 +105,7 @@ paper-tools/
 │   │   ├── errors.py           # 异常层次 + 错误码
 │   │   ├── config.py           # TOML + env + CLI 三级合并
 │   │   ├── http.py             # 限流、重试、UA、超时
-│   │   ├── cache.py            # diskcache 封装 + PDF 文件缓存
+│   │   ├── cache.py            # diskcache 封装 + 产物文件缓存
 │   │   ├── plugins.py          # entry points 发现、注册表、上下文注入
 │   │   └── services.py         # SearchService / MetadataService / FetchService
 │   ├── plugins/                # 内置插件（每个一文件，复杂者可成包）
@@ -112,18 +114,20 @@ paper-tools/
 │   │   ├── crossref.py         # Searcher + MetadataProvider
 │   │   ├── openalex.py         # Searcher + MetadataProvider + Locator
 │   │   ├── semantic_scholar.py # Searcher + MetadataProvider
-│   │   ├── unpaywall.py        # MetadataProvider(metadata + OA) + Locator
+│   │   ├── unpaywall.py        # MetadataProvider + Locator
 │   │   ├── pmc_oa.py           # Locator
 │   │   ├── http_direct.py      # Downloader（唯一内置）
 │   │   ├── jats.py             # Extractor（XML→text）
 │   │   └── pypdf_extractor.py  # Extractor（PDF→text）
 │   └── py.typed
 ├── tests/
-│   ├── unit/                   # 模型、查询翻译、插件管理器、配置、合并策略
+│   ├── unit/                   # 模型、查询翻译、插件、配置、缓存、HTTP、合并策略
 │   ├── contract/               # 插件契约测试套件（按角色参数化，所有插件必过）
-│   └── integration/            # respx 回放；live 标记的真实 API 冒烟
-└── examples/
-    └── agent-usage.md          # AI 助理调用示例（M5 交付）
+│   ├── integration/            # live 标记的真实 API 冒烟
+│   ├── snapshots/              # JSON 契约快照（schema_v1.json）
+│   └── test_cli.py / test_mcp.py / test_schema_snapshot.py / test_smoke.py
+├── plugin-template/            # 独立分发的插件模板
+└── plugins-biorxiv/            # 独立分发的第三方插件案例
 ```
 
 ## 5. 核心域模型
@@ -150,6 +154,13 @@ class Paper(BaseModel):
     license: str | None = None
     sources: list[str] = []  # 贡献过字段的插件名，用于溯源
     fulltext_links: list[FullTextCandidate] = []  # 搜索/补全期捕获的 OA 全文链接（1.1）
+    # 1.3 文献计量与引用关系（PaperSummary 不递归）
+    issn: str | None = None
+    impact_factor: float | None = None
+    cited_by_count: int | None = None
+    references_count: int | None = None
+    cited_by_papers: list[PaperSummary] = []
+    reference_papers: list[PaperSummary] = []
 
 
 class SearchPage(BaseModel):
@@ -392,7 +403,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 | `locate(identifier, fmt, locators)` | `locate` | 补全元数据、收集/去重/排序候选；返回 `FullTextLinks`，不下载 |
 | `download(url, fmt, output, downloader)` | `download` | 路由 Downloader、校验并保存直链；返回 `DownloadedFullText` |
 | `extract(source, output, extractor)` | `extract` | 校验本地 PDF/JATS XML、调用 Extractor；返回 `ExtractedFullText` |
-| `fetch(identifier, fmt, output, locators, downloader, extractor)` | `fetch` / MCP `fetch_fulltext` | 编排完整流水线；返回 `FullText` |
+| `fetch(identifier, fmt, output, locators, downloader, extractor, default_fmt)` | `fetch` / MCP `fetch_fulltext` | 编排完整流水线；返回 `FullText` |
 
 `locate` 未指定格式时保留 landing 候选（便于展示出版商页面），指定格式时排除 landing；text 筛选接受 PDF/XML/text 来源。`download` 未指定格式时按输出扩展名、再按 URL 路径推断；显式 `--output` 无扩展名且 URL 也无法识别时默认 PDF，完全未提供输出时才要求 `--format`。`extract` 只接受 PDF/XML 输入和 text 输出，默认同目录同名 `.txt`。
 
@@ -402,7 +413,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 2. **去重排序**：按 URL+格式 去重；同键候选合并 `locator` 与 `downloaders` 有序并集，并优先保留已有 license。同一 PMC 版本可同时产出 XML 与 PDF 候选。排序键 = 格式匹配度 > 来源可信度（locator 列表中任一 europepmc/pmc_oa 视为可信，其次任一 unpaywall，最后其他）> license 明确度。
 3. **下载与校验**：内置候选的 `downloaders` 推荐列表统一为 `["http_direct"]`；第三方 Downloader 仍按推荐顺序接入。仅保留 `formats` 匹配且 `supports()` 为 True 的插件，失败后尝试列表中的下一个。显式 `--downloader` 仍作为强制覆盖。PDF 校验 `%PDF` 魔数与最小体积，XML 校验可解析且含 `<article>`；全部失败后降级下一候选。
 4. **提取（仅 --format text）**：产物按格式选 Extractor（XML→jats 优先；PDF→pypdf，可用 `--extractor` 强制指定）；输出 `.txt` 并记录 `extractor`/`extracted_from`。
-5. **落盘与缓存**：未指定 `--output` / `fetch.output` 时，在当前目录使用安全化文章标题作为文件名；重名时追加 DOI（其次 PMID/PMCID 等 ID）。显式输出保持固定文件名。未指定格式时按 `.pdf` / `.xml` / `.txt` 推断，无扩展名时补全（默认 PDF），格式与扩展名冲突返回 `USAGE`。同时写入文件缓存 `cache/papers/<sha256>.<ext>` + 映射 sidecar（sha256/ext/最终格式/extractor/extracted_from）。缓存存的是**最终产物**（text 请求存已提取文本），命中时跳过重复校验与重复提取，并恢复提取溯源；重复请求不重复下载。显式指定 `--downloader` 或 text 场景下的 `--extractor` 时绕过最终产物缓存，确保强制插件参数始终生效。
+5. **落盘与缓存**：未指定 `--output` / `fetch.output` 时，在当前目录使用安全化文章标题作为文件名；重名时追加 DOI（其次 PMID/PMCID 等 ID）。显式输出保持固定文件名。未指定格式时按 `.pdf` / `.xml` / `.txt` 推断，无扩展名时补全（CLI 默认 PDF，MCP `fetch_fulltext` 传 `default_fmt="text"`），格式与扩展名冲突返回 `USAGE`。同时写入文件缓存 `cache/papers/<sha256>.<ext>` + 映射 sidecar（sha256/ext/最终格式/extractor/extracted_from）。缓存存的是**最终产物**（text 请求存已提取文本），命中时跳过重复校验与重复提取，并恢复提取溯源；重复请求不重复下载。显式指定 `--downloader` 或 text 场景下的 `--extractor` 时绕过最终产物缓存，确保强制插件参数始终生效。
 6. **失败路径**：所有候选失败或 `oa_status=closed` → 结构化错误 `FULLTEXT_UNAVAILABLE`，附 `publisher_url`，退出码 4。
 
 ## 9. CLI 契约
@@ -411,7 +422,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 
 | 命令 | 功能 | 关键选项 |
 |---|---|---|
-| `search QUERY` | 检索（返回浅记录） | `--source`（可重复/逗号分隔/`all`，多源并发+去重；默认 `general.default_source`）、`--limit`、`--cursor`（多源为 `ms1.` 聚合游标，兼容 JSON）、`--author`、`--journal`、`--year-from/--year-to`、`--oa-only`、`--raw`、`--fields`、`--enrich`（走补全链） |
+| `search [QUERY]` | 检索（返回浅记录） | `--source`（可重复/逗号分隔/`all`，多源并发+去重；默认 `general.default_source`）、`--limit`、`--cursor`（多源为 `ms1.` 聚合游标，兼容 JSON）、`--author`、`--journal`、`--year-from/--year-to`、`--oa-only`、`--raw`、`--fields`、`--enrich`（走补全链） |
 | `get ID...` | 按标识符取完整元数据（stub → 补全链），支持多个 ID 批量 | `--source`（可选，限定补全来源）、`--fields`；批量 `--json` 为 NDJSON，逐 ID 错误进 stdout 结果流，退出码取首个失败 |
 | `locate ID` | 定位单篇文献的全文候选链接，不下载 | `--format`（筛选 pdf/xml；text 含可转换来源）、`--locator`（可重复/逗号分隔/`all`） |
 | `download URL` | 下载并校验一个全文直链 | `--format pdf\|xml\|text`（按输出扩展名或 URL 推断）、`--output FILE`（默认安全化 URL 名）、`--downloader` |
@@ -500,11 +511,13 @@ paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --
 - 入参语义与 CLI 选项同源（pydantic `Field` 注解生成 inputSchema）；返回与 `--json` 完全一致的 success/error envelope（schema_version 1.3）。业务错误不抛异常，而是返回 `{"error": {code, message, details}}` envelope，agent 按 `error.code` 分支处理。
 - stdio 纯度：协议外输出全部走 stderr（logging 已配置 stderr）；工具函数为同步实现，由 SDK 调度。
 - 契约测试：`tests/test_mcp.py`（fake 插件下五工具 envelope/错误路径 + 真实子进程 stdio 往返 + 入参 schema 冻结）；`tests/integration/test_live.py::test_mcp_stdio_full_flow_live`（真实 API 下 search→get→fetch 全流程）。
-- 挂载配置与调用范式见 [examples/agent-usage.md](../examples/agent-usage.md)。
+- 挂载配置与调用范式见 [skills/paper-tools/references/mcp.md](../skills/paper-tools/references/mcp.md)。
 
 ## 11. 配置系统
 
-优先级：CLI 选项 > 环境变量（`PAPER_TOOLS_*`）> 配置文件 > 默认值。
+优先级：CLI 选项 > 环境变量 > 配置文件 > 默认值。完整键表与环境变量写法见 [config.md](config.md)；
+环境变量统一为 `PAPER_TOOLS_<第一级>__<第二级>`（插件 `PAPER_TOOLS_PLUGINS__<名字>__<选项>`），
+未知 section / 未知键报 `CONFIG`。
 
 配置文件位置由 platformdirs 决定（Windows: `%APPDATA%/paper-tools/config.toml`）。示例：
 
@@ -515,7 +528,7 @@ timeout = 30
 mailto = "you@lab.org"          # 用于 UA 与 Crossref/OpenAlex polite pool
 
 [plugins.pubmed]
-api_key = "..."                 # 或 PAPER_TOOLS_PUBMED__API_KEY（双下划线分隔插件与选项）
+api_key = "..."                 # 或 PAPER_TOOLS_PLUGINS__PUBMED__API_KEY（双下划线分隔各级）
 
 [plugins.unpaywall]
 email = "you@lab.org"           # Unpaywall 必填
@@ -600,4 +613,4 @@ max_chars = 20000               # MCP fetch_fulltext 默认最多返回字符数
 | HTTP 模型 | 同步 httpx | async | 插件接口简单，限流在客户端封装层统一做；并发收益对 CLI 场景有限 |
 | 查询策略 | 结构化 + raw 双轨 | 仅统一 DSL | 翻译层覆盖 80% 场景，raw 保留引擎全部能力，避免 DSL 表达力天花板 |
 | AI 接入 | CLI JSON 先行，MCP 随后 | 仅 MCP | JSON CLI 零依赖覆盖所有 agent；MCP 复用服务层增量成本低 |
-| 多源聚合 | 首版单源搜索 | 一上来就聚合排序 | 跨库去重/排序复杂，先保证单源质量；聚合进 backlog |
+| 多源聚合 | 线程池并发 + DOI/PMID/标题去重 + 轮转交错 | 跨库相关性排序、异步聚合 | 各源分数不可比，轮转是可控的折中；跨库排序留待后续（见 roadmap backlog） |

@@ -17,10 +17,10 @@ paper-tools-cli mcp
       "command": "uvx",
       "args": ["paper-tools-cli","mcp"],
       "env":{
-        "PAPER_TOOLS_MAILTO":"",
-        "PAPER_TOOLS_PUBMED__API_KEY":"your_ncbi_key",
-        "PAPER_TOOLS_OPENALEX__API_KEY":"your_openalex_key",
-        "PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
+        "PAPER_TOOLS_GENERAL__MAILTO":"",
+        "PAPER_TOOLS_PLUGINS__PUBMED__API_KEY":"your_ncbi_key",
+        "PAPER_TOOLS_PLUGINS__OPENALEX__API_KEY":"your_openalex_key",
+        "PAPER_TOOLS_PLUGINS__SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
       }
     }
   }
@@ -84,38 +84,35 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
 
 调用 `fetch_fulltext`：
 
-- 未传 `format` 且输出路径没有可识别扩展名时，默认格式是 **text**（下载后提取纯文本）。
-- 传了 `format`，或 `output` / 配置 `fetch.output` 的扩展名是 `.pdf` / `.xml` / `.txt` 时，按显式格式或扩展名推断，优先于默认 text。
-- 需要保留排版、图表或原始全文时，请求 PDF 或 XML。
-- 输出路径应明确、可写，并使用与目标格式一致的扩展名。
-- 让程序使用默认定位器、下载器和提取器；只有诊断或特殊需求时才强制指定插件。
-- MCP 服务端和 agent 部署不在同一个服务器时，agent无法访问到`output`指定的文件，这时设置`include_text=true`，要求MCP返回正文，如果需要`pdf`文件，可以使用`locate_fulltext_link`方法获取全文链接自己下载
+- 未传 `format` 且输出路径没有可识别扩展名时，默认 **text**（下载后提取纯文本）；显式 `format`
+  或 `output` / `fetch.output` 的 `.pdf` / `.xml` / `.txt` 扩展名优先。
+- 需要保留排版或原始全文时请求 PDF / XML；输出路径应可写，扩展名与目标格式一致。
+- 默认使用配置的定位器、下载器、提取器；仅诊断时强制指定插件。
+- MCP 服务端与 agent 不在同一台机器时，agent 读不到 `output` 文件：设 `include_text=true` 让 MCP
+  直接返回正文；需要 PDF 文件时用 `locate_fulltext_link` 取链接自行下载。
 
 #### 直接返回正文
 
-`include_text=true` 时，工具会在 `data` 中附带落盘文件的正文字符切片，agent 不必再读文件：
+`include_text=true` 时，`data` 附带落盘文件的正文字符切片：
 
 | 参数 | 含义 |
 |---|---|
-| `include_text` | 是否返回正文；默认取配置 `mcp.include_text`（内置默认 `false`），此时不返回任何正文字段 |
-| `max_chars` | 本次最多返回的字符数；默认取配置 `mcp.max_chars`（内置默认 `20000`，最小 1） |
-| `start` | 从第几个字符开始返回（0 基）；默认 `0` |
+| `include_text` | 是否返回正文；默认取 `mcp.include_text`（内置 `false`） |
+| `max_chars` | 本次最多返回字符数；默认取 `mcp.max_chars`（内置 `20000`，最小 1） |
+| `start` | 起始字符偏移（0 基）；默认 `0` |
 
-`include_text` 与 `max_chars` 的默认值可用配置文件或环境变量修改（见
-`references/configuration.md`）：`PAPER_TOOLS_MCP__INCLUDE_TEXT`、
-`PAPER_TOOLS_MCP__MAX_CHARS`；单次调用显式传参时覆盖配置。
-
-| 返回字段（`data`） | 含义 |
+| 返回字段 | 含义 |
 |---|---|
-| `text` | 本次返回的正文片段 |
-| `text_length` | 落盘文件正文的总字符数 |
-| `text_returned_length` | 本次返回的字符数 |
-| `text_range` | 本次返回范围 `{start, end}`，`end` 为开区间上界，等于 `start + text_returned_length` |
+| `text` | 正文片段 |
+| `text_length` | 落盘正文总字符数 |
+| `text_returned_length` | 本次返回字符数 |
+| `text_range` | `{start, end}`，`end` 为开区间上界，等于 `start + text_returned_length` |
 
-- 正文按字符（Unicode 码位）计数，不是字节；文件按 UTF-8 解码，无法解码的字节替换为 `U+FFFD`。
-- 长正文分页：把上一次返回的 `text_range.end` 作为下一次的 `start`；`end` 等于 `text_length` 时已读完。
-- `start` 超过正文长度时返回空 `text`（`text_returned_length=0`），不算错误。
-- 仅 text 与 xml 结果可返回正文；PDF 结果（显式 `format="pdf"` 或由扩展名推断出的 PDF）返回 `USAGE` 错误，需要正文时改用 `format="text"`。
+- 默认值可用配置或 `PAPER_TOOLS_MCP__INCLUDE_TEXT` / `PAPER_TOOLS_MCP__MAX_CHARS` 修改
+  （见 `references/configuration.md`）；单次显式传参覆盖配置。
+- 按字符计数（UTF-8 解码，非法字节替换为 `U+FFFD`）。分页把上次 `text_range.end` 作为下次
+  `start`，`end` 等于 `text_length` 即读完；`start` 越界返回空 `text`，不算错误。
+- 仅 text/xml 可返回正文；PDF 结果（显式或推断）返回 `USAGE`，改用 `format="text"`。
 
 ### 6. 消费结果
 

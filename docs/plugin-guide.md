@@ -21,7 +21,7 @@ Searcher   Metadata   Locator    Downloader   Extractor
 | Extractor | `paper_tools.extractors` | 字节产物 → 纯文本 |
 
 一个类可实现多个角色并注册进多个 group（内置 `europepmc` 同时是
-Searcher / MetadataProvider / Locator / Downloader）。同名注册会覆盖并产生
+Searcher / MetadataProvider / Locator）。同名注册会覆盖并产生
 `load_warnings`；加载失败的插件被跳过并告警，不影响其余插件。
 
 ## 2. 快速上手（模板派生）
@@ -163,6 +163,10 @@ paper-tools-cli config set plugins.mysource.api_key KEY
 paper-tools-cli config set plugins.mysource.server prod
 ```
 
+环境变量写法为 `PAPER_TOOLS_PLUGINS__<NAME>__<OPTION>`（不区分大小写；值先按 TOML 字面量
+解析，失败按普通字符串），例如 `PAPER_TOOLS_PLUGINS__MYSOURCE__API_KEY`。命名空间或选项
+拼错会报 `CONFIG`，不会静默失效。
+
 代码内 `self.ctx.config.plugin_config("mysource").get("api_key")`。
 缺失必需配置时抛 `ConfigError`（消息附修复命令）。传播行为分阶段：补全链中直接传播
 （退出码 5）；定位阶段降级为 warning 并跳过该定位器，不阻断其余定位器与 fetch。
@@ -213,7 +217,7 @@ paper-tools-cli sources          # 自动注册
 
 - 包名建议 `paper-tools-<source>`；entry-point 名与 `PluginMeta.name` 一致且全局唯一
   （与内置插件同名会覆盖并告警——这是有意的替换机制，请在 README 声明）。
-- 语义化版本；接口演进见主仓库 CHANGELOG（schema 1.2 已冻结，JSON 字段变更视为破坏性：
+- 语义化版本；接口演进见主仓库 CHANGELOG（schema 1.3 已冻结，JSON 字段变更视为破坏性：
   提升 `SCHEMA_VERSION`、重新生成快照、CHANGELOG 标注）。
 - 主包 PyPI 分发名为 `paper-tools-cli`（`paper-search` 已被占用；`paper-tools` 与已有
   `papertools` 规范化同名被拒），但模块仍是 `paper_tools`、命令为 `paper-tools` 与等价的 `paper-tools-cli`，

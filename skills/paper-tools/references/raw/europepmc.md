@@ -83,8 +83,8 @@ PUB_TYPE:"clinical trial"
 ## 6. 引用次数
 
 ```text
-CITED_COUNT:10
-CITED_COUNT:100
+CITED:10
+CITED:100
 ```
 
 引用次数适合快速缩小高影响结果范围，但新论文和冷门领域会被系统性低估，不应作为唯一筛选条件。
@@ -106,7 +106,7 @@ paper-tools-cli search --source europepmc --raw 'AUTH:"Smith JA" AND JOURNAL:Nat
 ### 高引用研究
 
 ```bash
-paper-tools-cli search --source europepmc --raw 'TITLE_ABS:"base editing" AND FIRST_PDATE:[2020 TO 2026] AND CITED_COUNT:50' --json
+paper-tools-cli search --source europepmc --raw 'TITLE_ABS:"base editing" AND FIRST_PDATE:[2020 TO 2026] AND CITED:50' --json
 ```
 
 ### 精确标识符

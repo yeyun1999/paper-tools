@@ -1,34 +1,27 @@
 # 配置指南
 
-## 1. 配置如何生效
+## 1. 生效方式
 
 ### 1.1 配置文件位置
 
-配置文件是 TOML，路径由 `platformdirs` 决定，不同系统位置不同，以命令输出为准：
+TOML 文件，路径由 `platformdirs` 决定，以命令输出为准：
 
 ```bash
 paper-tools-cli config path
 # Windows 示例：C:\Users\<user>\AppData\Local\paper-tools\config.toml
 ```
 
-路径可以被覆盖，`--config` 优先于环境变量：
-
-```bash
-paper-tools-cli --config ./ci-config.toml search "CRISPR" --json
-PAPER_TOOLS_CONFIG=./ci-config.toml paper-tools-cli search "CRISPR" --json
-```
-
-文件不存在不是错误，此时全部使用默认值。
+`--config` 优先于 `PAPER_TOOLS_CONFIG`；文件不存在不是错误，全部使用默认值。
 
 ### 1.2 优先级
 
 ```text
-CLI 选项  >  PAPER_TOOLS_* 环境变量  >  TOML 配置文件  >  内置默认值
+CLI 选项 > 环境变量 > TOML 配置文件 > 内置默认值
 ```
 
-- CLI 只有 `--timeout` 会覆盖配置（覆盖 `general.timeout`），`--no-cache` 只影响缓存开关。
-- 环境变量在文件校验之后叠加，**不会被写回文件**。
-- `config get` / `config list` 读取的是合并后的结果，键名含 `key`、`token`、`secret` 的值显示为 `***`。
+- CLI 只有 `--timeout` 覆盖配置（`general.timeout`）；`--no-cache` 只影响缓存开关。
+- 环境变量在文件校验后叠加，不写回文件；写法见第 3 节。
+- `config get` / `config list` 读合并结果，键名含 `key`、`token`、`secret` 的值显示为 `***`。
 
 ### 1.3 写入规则
 
@@ -38,194 +31,215 @@ paper-tools-cli config set plugins.unpaywall.email you@lab.org
 paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "year"]'
 ```
 
-- 键必须是点分路径，根只能是 `general` / `fetch` / `metadata` / `output` / `mcp` / `plugins`，且至少两段。
-- 值按 TOML 字面量解析：`true` / `123` 会写成布尔 / 数字，带引号或含特殊字符的字符串请加引号。
-- 写入前用完整配置模型校验，类型不合法会报 `USAGE`（退出码 2）且不落盘。
+- 键是点分路径，根只能是 `general` / `fetch` / `metadata` / `output` / `mcp` / `plugins`，至少两段。
+- 值按 TOML 字面量解析；写入前用完整模型校验，不合法报 `USAGE`（退出码 2）且不落盘。
 
-## 2. 配置项参考
+## 2. 配置项
 
-### 2.1 核心配置
+### 2.1 全部配置键
 
-| 键                         | 类型           | 默认值                                                                       | 说明                                                                                   |
-| -------------------------- | -------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `general.default_source`   | string         | `"pubmed"`                                                                   | `search` 未传 `--source` 时的默认搜索器                                                |
-| `general.timeout`          | float          | `30.0`                                                                       | HTTP 超时（秒）；`--timeout` 可单次覆盖                                                |
-| `general.mailto`           | string \| null | `null`                                                                       | 联系邮箱，用于上游礼貌池：PubMed `email`、OpenAlex / Crossref `mailto`、PMC OA `email`；Unpaywall 未设 `plugins.unpaywall.email` 时回退到它 |
-| `fetch.output`             | string \| null | `null`                                                                       | `fetch` 的固定输出文件名；未设置时使用安全化的文章标题并写入当前目录                   |
-| `fetch.locators`           | string[]       | `[]`                                                                         | 限定全文定位器；空表示全部已注册定位器，`--locator all` 可单次强制全部                 |
-| `fetch.format_priority`    | string[]       | `["pdf","xml","text"]`                                                       | 模型里有定义，但**当前代码没有读取它**，修改不会生效                                   |
-| `metadata.enrich_priority` | string[]       | `pubmed, europepmc, crossref, openalex, semantic_scholar, unpaywall`         | 元数据补全链的顺序                                                                     |
-| `output.search_fields`     | string[]       | `title, identifiers.doi, year, cited_by_count, abstract`                     | `search`（CLI 与 MCP）默认输出的 Paper 字段                                            |
-| `output.get_fields`        | string[]       | `title, identifiers.doi, year, cited_by_count, journal, oa_status, abstract` | `get` 默认输出的 Paper 字段                                                            |
-| `mcp.include_text`         | bool           | `false`                                                                      | MCP `fetch_fulltext` 是否默认返回正文；单次调用显式传 `include_text` 时覆盖              |
-| `mcp.max_chars`            | int（≥1）      | `20000`                                                                      | MCP `fetch_fulltext` 默认最多返回的正文字符数；单次调用显式传 `max_chars` 时覆盖          |
-| `plugins.<名字>.<选项>`    | 任意           | `{}`                                                                         | 插件私有配置，内容不做类型校验                                                         |
+| 键 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `general.default_source` | string | `"pubmed"` | `search` 未传 `--source` 时的搜索器 |
+| `general.timeout` | float | `30.0` | HTTP 超时（秒）；`--timeout` 可单次覆盖 |
+| `general.mailto` | string \| null | `null` | 礼貌池邮箱：PubMed `email`、Crossref / OpenAlex `mailto`、PMC OA `email`；Unpaywall 回退 |
+| `fetch.output` | string \| null | `null` | `fetch` 固定输出文件名；未设置时用安全化文章标题 |
+| `fetch.locators` | string[] | `[]` | 限定定位器；空 = 全部，`--locator all` 单次强制全部 |
+| `fetch.format_priority` | string[] | `["pdf","xml","text"]` | 模型已定义，**当前代码未读取**，修改不生效 |
+| `metadata.enrich_priority` | string[] | `pubmed, europepmc, crossref, openalex, semantic_scholar, unpaywall` | 元数据补全链顺序 |
+| `output.search_fields` | string[] | `title, identifiers.doi, year, cited_by_count, abstract` | `search`（CLI 与 MCP）默认输出字段 |
+| `output.get_fields` | string[] | `title, identifiers.doi, year, cited_by_count, journal, oa_status, abstract` | `get` 默认输出字段 |
+| `mcp.include_text` | bool | `false` | MCP `fetch_fulltext` 是否默认返回正文 |
+| `mcp.max_chars` | int（≥1） | `20000` | MCP `fetch_fulltext` 默认最多返回的字符数 |
+| `plugins.<名字>.<选项>` | 任意 | `{}` | 插件私有配置，不做类型校验 |
 
-### 2.2 字段路径语法（`output.*_fields`、`--fields`、MCP `fields`）
+`mcp.include_text` / `mcp.max_chars` 在单次调用显式传参时被覆盖。
 
-- 对象嵌套用 `.`：`identifiers.doi`
-- 数组元素用 `[]`：`authors[].name`
-- `all` 表示返回全部字段；数组为空或包含 `all` 时同样返回全部字段，并要求补全全部字段
-- 单次调用的 `--fields` / MCP `fields` 优先于配置
-- 字段裁剪只改变输出，**不会自动触发补全**：`search` 仍需 `--enrich`（MCP `enrich=true`）才会填充摘要等元数据
+### 2.2 完整配置示例
 
-### 2.3 内置插件实际读取的配置
-
-| 键                                 | 是否必需              | 作用                                                                  |
-| ---------------------------------- | --------------------- | --------------------------------------------------------------------- |
-| `plugins.unpaywall.email`          | 可选 | Unpaywall API 要求的邮箱；未设置时回退到 `general.mailto`，两者都缺才报 `CONFIG`（退出码 5） |
-| `plugins.pubmed.api_key`           | 可选                  | NCBI API key，配置后 PubMed 限速提升到 10 req/s                       |
-| `plugins.openalex.api_key`         | 可选                  | OpenAlex Bearer 认证并放宽限速                                        |
-| `plugins.semantic_scholar.api_key` | 可选                  | Semantic Scholar `x-api-key` 请求头                                   |
-
-其余内置插件（europepmc、crossref、pmc_oa、http_direct、jats、pypdf）不读 `plugins.*`，
-只可能用到 `general.mailto`。第三方插件按约定通过 `ctx.config.plugin_config("<名字>")`
-读取自己的命名空间，写法与内置插件一致。
-
-## 3. 常见配置示例
-
-### 3.1 最小可用配置
-
-使用 Unpaywall 做 OA 定位需要邮箱（官方 API 政策要求）：优先取 `plugins.unpaywall.email`，未设置时回退到 `general.mailto`，两者都缺才报 `CONFIG`（退出码 5）。
+列出全部可用键；未写的键使用默认值。
 
 ```toml
 [general]
-mailto = "you@lab.org"   # 一次配置同时满足礼貌池与 Unpaywall
+default_source = "pubmed"
+timeout = 30.0
+mailto = "you@lab.org"              # 礼貌池 + Unpaywall 回退
+
+[fetch]
+output = "./papers/latest.pdf"      # 固定输出文件名
+locators = ["europepmc", "pmc_oa"]  # 空数组 = 全部定位器
+format_priority = ["pdf", "xml", "text"]  # 当前未读取
+
+[metadata]
+enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "semantic_scholar", "unpaywall"]
+
+[output]
+search_fields = ["title", "identifiers.doi", "year", "cited_by_count", "abstract"]
+get_fields = ["title", "identifiers.doi", "year", "cited_by_count", "journal", "oa_status", "abstract"]
+
+[mcp]
+include_text = false
+max_chars = 20000
+
+[plugins.pubmed]
+api_key = "YOUR_NCBI_KEY"           # 可选，作用见 2.4
+
+[plugins.openalex]
+api_key = "YOUR_OPENALEX_KEY"       # 可选
+
+[plugins.semantic_scholar]
+api_key = "YOUR_S2_KEY"             # 可选
+
+[plugins.unpaywall]
+email = "you@lab.org"               # 必需；缺失时回退 general.mailto
+
+[plugins.biorxiv]                   # 需另装 paper-tools-biorxiv
+server = "biorxiv"                  # biorxiv | medrxiv
 ```
+
+- 未知键被模型静默忽略：typo 不报错，改完用 `config list --json` 确认值落在预期 section。
+- 密钥建议只放环境变量；配置文件本身是明文。
+
+### 2.3 字段路径语法（`output.*_fields`、`--fields`、MCP `fields`）
+
+- 对象嵌套用 `.`：`identifiers.doi`；数组元素用 `[]`：`authors[].name`；返回保持原容器结构。
+- `all`（或空数组）表示返回全部字段，并要求补全全部字段。
+- 单次调用的 `--fields` / MCP `fields` 优先于配置。
+- 裁剪只改输出，不触发补全：`search` 仍需 `--enrich`（MCP `enrich=true`）才填充摘要等元数据。
+
+### 2.4 插件命名空间
+
+内置插件只有四个读 `plugins.*`：
+
+| 键 | 作用 |
+| --- | --- |
+| `plugins.unpaywall.email` | Unpaywall 要求的邮箱；缺失时回退 `general.mailto`，两者都缺报 `CONFIG`（退出码 5） |
+| `plugins.pubmed.api_key` | NCBI API key，限速 3 → 10 req/s |
+| `plugins.openalex.api_key` | Bearer 认证，限速 5 → 10 req/s |
+| `plugins.semantic_scholar.api_key` | `x-api-key` 请求头，限速不变 |
+
+其余内置插件（europepmc、crossref、pmc_oa、http_direct、jats、pypdf）只读 `general.mailto`；
+第三方插件按 `ctx.config.plugin_config("<名字>")` 读自己的命名空间。
+
+## 3. 环境变量
+
+### 3.1 写法与规则
+
+统一 `PAPER_TOOLS_<第一级>__<第二级>`：第一级是 section，第二级是键；插件为
+`PAPER_TOOLS_PLUGINS__<名字>__<选项>`；`PAPER_TOOLS_CONFIG` 是唯一不带双下划线的特例。
+变量名不区分大小写，section 与键统一转小写（camelCase 选项无法用环境变量表达）。
+
+- 每个配置键都有环境变量通道，`fetch.*` 与 `metadata.*` 也在内。
+- 取值：先按 TOML 字面量解析（`true` / `123` / `["a","b"]`），失败按普通字符串；列表字段还接受
+  逗号分隔；再交给对应 section 的模型校验，不合法报 `CONFIG`（退出码 5）。插件选项同样按字面量解析。
+- 严格：未知 section、已知 section 下的未知键、缺少双下划线的变量一律 `CONFIG`，不再静默写入 `plugins`。
+- 破坏性变更：旧的扁平写法（`PAPER_TOOLS_TIMEOUT` / `PAPER_TOOLS_MAILTO` /
+  `PAPER_TOOLS_DEFAULT_SOURCE`）与旧的插件写法（`PAPER_TOOLS_UNPAYWALL__EMAIL`）已移除。
+- 环境变量不写回文件；CLI 与 MCP 共用，`paper-tools-cli mcp` 启动时读取一次。
+- `CONFIG` 的两种表现：运行期问题（如 Unpaywall 缺邮箱）在 MCP 返回
+  `{"error": {"code": "CONFIG", ...}}`；配置文件或环境变量本身非法则 CLI 命令与 MCP 启动即失败。
+
+### 3.2 全部可用变量
+
+| 变量 | 配置键 |
+| --- | --- |
+| `PAPER_TOOLS_CONFIG` | 配置文件路径（`--config` 优先） |
+| `PAPER_TOOLS_GENERAL__DEFAULT_SOURCE` | `general.default_source` |
+| `PAPER_TOOLS_GENERAL__TIMEOUT` | `general.timeout` |
+| `PAPER_TOOLS_GENERAL__MAILTO` | `general.mailto` |
+| `PAPER_TOOLS_FETCH__OUTPUT` | `fetch.output` |
+| `PAPER_TOOLS_FETCH__LOCATORS` | `fetch.locators` |
+| `PAPER_TOOLS_FETCH__FORMAT_PRIORITY` | `fetch.format_priority` |
+| `PAPER_TOOLS_METADATA__ENRICH_PRIORITY` | `metadata.enrich_priority` |
+| `PAPER_TOOLS_OUTPUT__SEARCH_FIELDS` | `output.search_fields` |
+| `PAPER_TOOLS_OUTPUT__GET_FIELDS` | `output.get_fields` |
+| `PAPER_TOOLS_MCP__INCLUDE_TEXT` | `mcp.include_text` |
+| `PAPER_TOOLS_MCP__MAX_CHARS` | `mcp.max_chars` |
+| `PAPER_TOOLS_PLUGINS__<名字>__<选项>` | `plugins.<名字>.<选项>` |
+
+各键含义见 2.1，取值规则见 3.1。完整示例：
 
 ```bash
-paper-tools-cli config set general.mailto you@lab.org
-# 需要给 Unpaywall 单独指定邮箱时：
-paper-tools-cli config set plugins.unpaywall.email you@lab.org
+export PAPER_TOOLS_CONFIG=./config.toml
+
+export PAPER_TOOLS_GENERAL__DEFAULT_SOURCE=europepmc
+export PAPER_TOOLS_GENERAL__TIMEOUT=45
+export PAPER_TOOLS_GENERAL__MAILTO=you@lab.org
+
+export PAPER_TOOLS_FETCH__OUTPUT=./papers/latest.pdf
+export PAPER_TOOLS_FETCH__LOCATORS=europepmc,pmc_oa
+export PAPER_TOOLS_FETCH__FORMAT_PRIORITY='["pdf", "xml", "text"]'
+
+export PAPER_TOOLS_METADATA__ENRICH_PRIORITY=pubmed,europepmc,unpaywall
+
+export PAPER_TOOLS_OUTPUT__SEARCH_FIELDS='["title", "identifiers.doi", "year"]'
+export PAPER_TOOLS_OUTPUT__GET_FIELDS='title,abstract,cited_by_count'
+
+export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
+export PAPER_TOOLS_MCP__MAX_CHARS=8000
+
+export PAPER_TOOLS_PLUGINS__PUBMED__API_KEY=your_ncbi_key
+export PAPER_TOOLS_PLUGINS__OPENALEX__API_KEY=your_openalex_key
+export PAPER_TOOLS_PLUGINS__SEMANTIC_SCHOLAR__API_KEY=your_s2_key
+export PAPER_TOOLS_PLUGINS__UNPAYWALL__EMAIL=you@lab.org
+export PAPER_TOOLS_PLUGINS__BIORXIV__SERVER=medrxiv    # 需另装 paper-tools-biorxiv
 ```
 
-### 3.2 日常检索偏好
+## 4. 常见场景
+
+### 4.1 最小可用配置
+
+Unpaywall 做 OA 定位需要邮箱（官方 API 政策）：优先 `plugins.unpaywall.email`，缺失时回退
+`general.mailto`，两者都缺报 `CONFIG`。
 
 ```toml
 [general]
-default_source = "europepmc"   # 不传 --source 时的默认来源
-timeout = 45.0                 # 网络较慢时放宽
-mailto = "you@lab.org"         # 礼貌池联系邮箱，建议填写
+mailto = "you@lab.org"   # 一次满足礼貌池与 Unpaywall
 ```
 
-### 3.3 面向 AI 助理 / MCP 的字段裁剪
-
-只返回检索与阅读真正需要的字段，减少上下文占用：
+### 4.2 检索与字段裁剪
 
 ```toml
+[general]
+default_source = "europepmc"
+timeout = 45.0
+
 [output]
 search_fields = ["title", "identifiers.doi", "year", "cited_by_count"]
 get_fields = ["title", "identifiers.doi", "year", "journal", "oa_status", "abstract", "authors[].name"]
 ```
 
-需要完整记录时单次覆盖即可，不必改配置：
+单次要完整记录不必改配置：`paper-tools-cli get pmid:38308006 --fields all --json`。
 
-```bash
-paper-tools-cli get pmid:38308006 --fields all --json
-```
-
-### 3.4 全文获取偏好
+### 4.3 全文与 MCP 正文
 
 ```toml
 [fetch]
-output = "./papers/latest.pdf"   # 固定输出文件名；不设置则用安全化文章标题
-locators = ["europepmc", "pmc_oa"]  # 只用这两个定位器；空数组表示全部
-```
+locators = ["europepmc", "pmc_oa"]   # 只用这两个定位器；--locator all 临时强制全部
 
-临时强制使用全部定位器：`paper-tools-cli fetch doi:10.1093/nar/gkag769 --locator all`。
-
-### 3.5 调整元数据补全链
-
-把最可靠的来源排在前面；不想使用的来源直接删掉：
-
-```toml
-[metadata]
-enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "unpaywall"]
-```
-
-### 3.6 API key 只放环境变量（不落盘）
-
-密钥不建议写进配置文件，尤其是仓库内共享的配置：
-
-```bash
-export PAPER_TOOLS_PUBMED__API_KEY=your_ncbi_key
-export PAPER_TOOLS_OPENALEX__API_KEY=your_openalex_key
-export PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY=your_s2_key
-export PAPER_TOOLS_MAILTO=you@lab.org              # 同时覆盖礼貌池与 Unpaywall
-export PAPER_TOOLS_UNPAYWALL__EMAIL=you@lab.org   # 需要单独指定时
-```
-
-### 3.7 MCP 正文返回默认值
-
-让 MCP `fetch_fulltext` 默认带回正文片段，agent 不必再读落盘文件：
-
-```toml
 [mcp]
-include_text = true   # 默认返回正文
-max_chars = 8000      # 每次最多返回 8000 字符
+include_text = true   # fetch_fulltext 默认返回正文
+max_chars = 8000      # 每次最多 8000 字符
 ```
+
+正文按字符计数，`start` 无配置项（默认 `0`），分页时传上一次返回的 `text_range.end`；
+仅 text/xml 结果可返回正文，PDF 结果返回 `USAGE`。
+
+### 4.4 密钥只放环境变量
+
+密钥不建议写进共享的配置文件；用 `PAPER_TOOLS_PLUGINS__<名字>__<选项>`（见 3.2）：
 
 ```bash
-export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
-export PAPER_TOOLS_MCP__MAX_CHARS=8000
+export PAPER_TOOLS_PLUGINS__PUBMED__API_KEY=your_ncbi_key
+export PAPER_TOOLS_GENERAL__MAILTO=you@lab.org   # 同时覆盖礼貌池与 Unpaywall
 ```
 
-- 单次调用显式传 `include_text` / `max_chars` 时覆盖配置。
-- 正文按字符计数；`start` 无配置项，默认 `0`，分页时传上一次返回的 `text_range.end`。
-- 仅 text/xml 结果可返回正文，PDF 结果返回 `USAGE`。
-
-### 3.8 多套配置切换
+### 4.5 多套配置切换
 
 ```bash
 paper-tools-cli --config ~/.config/paper-tools/work.toml search "CRISPR" --json
-paper-tools-cli --config ~/.config/paper-tools/personal.toml search "CRISPR" --json
+paper-tools-cli --config ./work.toml mcp    # MCP 同样适用
 ```
-
-MCP 服务器同样适用：`paper-tools-cli --config ./work.toml mcp`。
-
-## 4. 环境变量
-
-前缀 `PAPER_TOOLS_`，大小写不敏感；命名空间与选项之间用**双下划线**分隔。
-
-| 变量                                | 对应配置                        |
-| ----------------------------------- | ------------------------------- |
-| `PAPER_TOOLS_CONFIG`                | 配置文件路径（`--config` 优先） |
-| `PAPER_TOOLS_DEFAULT_SOURCE`        | `general.default_source`        |
-| `PAPER_TOOLS_TIMEOUT`               | `general.timeout`（必须是数字） |
-| `PAPER_TOOLS_MAILTO`                | `general.mailto`                |
-| `PAPER_TOOLS_OUTPUT__SEARCH_FIELDS` | `output.search_fields`          |
-| `PAPER_TOOLS_OUTPUT__GET_FIELDS`    | `output.get_fields`             |
-| `PAPER_TOOLS_MCP__INCLUDE_TEXT`     | `mcp.include_text`（true/false）|
-| `PAPER_TOOLS_MCP__MAX_CHARS`        | `mcp.max_chars`（≥1 的整数）    |
-| `PAPER_TOOLS_<插件>__<选项>`        | `plugins.<插件>.<选项>`         |
-
-示例：
-
-```bash
-export PAPER_TOOLS_DEFAULT_SOURCE=europepmc
-export PAPER_TOOLS_TIMEOUT=45
-export PAPER_TOOLS_MAILTO=you@lab.org
-export PAPER_TOOLS_UNPAYWALL__EMAIL=you@lab.org
-export PAPER_TOOLS_OUTPUT__SEARCH_FIELDS='["title", "identifiers.doi", "year"]'
-export PAPER_TOOLS_OUTPUT__GET_FIELDS='title,abstract,cited_by_count'   # 也接受逗号分隔
-```
-
-### 4.1 注意事项
-
-- **只有 `general`（三个键）、`output`（两个字段）、`mcp`（两个键）以及插件命名空间支持环境变量**，
-  `fetch.*` 与 `metadata.*` 目前没有环境变量通道，只能写配置文件或用 CLI 选项。
-- `PAPER_TOOLS_MCP__*` 只接受 `INCLUDE_TEXT` 与 `MAX_CHARS`；其他选项名直接报 `CONFIG`
-  （退出码 5），不会静默写入 `plugins.mcp`。
-- `fetch` / `metadata` / `general` / `output` / `mcp` / `plugins` 是保留命名空间：例如
-  `PAPER_TOOLS_FETCH__LOCATORS=pmc_oa` **不会**改动 `fetch.locators`，而是被当成名为
-  `fetch` 的插件写入 `plugins.fetch.locators`，且不会有任何报错。排查「设了没反应」时先跑
-  `paper-tools-cli config list --json` 确认值落在哪个 section。
-- `PAPER_TOOLS_MAILTO` 同时是 Unpaywall 邮箱的回退，`PAPER_TOOLS_UNPAYWALL__EMAIL` 优先；
-  两者都为空（或未设置）时 Unpaywall 报 `CONFIG`。
-- 插件选项的值始终按字符串写入（与 `config set` 的 TOML 字面量解析不同），布尔或数字请直接
-  写成配置文件。
-- 命名空间和选项名会被统一转成小写，第三方插件的 camelCase 选项无法用环境变量表达。
-- 环境变量优先级高于配置文件，因此想临时禁用某个覆盖，删除变量比改文件更可靠。
 
 ## 5. 管理命令
 

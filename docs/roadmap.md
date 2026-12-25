@@ -1,8 +1,12 @@
 # paper-tools 开发计划
 
-> 配套架构设计见 [architecture.md](architecture.md)（v2，五类插件角色）。估算以人周计，总计约 6–7.5 人周；M2/M3 与 M4 部分任务可并行压缩。
+> 配套架构设计见 [architecture.md](architecture.md)（五类插件角色）。估算以人周计，总计约 6–7.5 人周。
 >
-> 状态：执行中。**M0–M5 已完成**（MCP stdio 全流程已验证；schema 快照门禁进 CI），**M6 非发布部分完成**：插件指南 / 模板 / bioRxiv 生态验证 / README 已完成，三包 uv build 通过；feat/multi-source-search 分支增量：多源聚合搜索（去重+聚合游标）、get 批量 NDJSON、fulltext_links（**schema 1.1**，快照门禁同步）。后续调整：`fetch` 已改为单篇输入，NDJSON 仅保留给 `get`。203 个主包离线测试 + 模板/bioRxiv 各 6 个全绿 + live 冒烟（S2 无 key 共享限额时按设计跳过）；ruff/mypy strict 全绿。分发名已定为 `paper-tools-cli`（`paper-search` 已占用；`paper-tools` 与 `papertools` 规范化同名被 PyPI 拒），模块为 `paper_tools`，命令为 `paper-tools` 与等价的 `paper-tools-cli`。
+> 状态：M0–M6 全部完成，`paper-tools-cli` 已发布至 0.3.2（PyPI）。多源聚合搜索、`get` 批量 NDJSON、
+> `locate` / `download` / `extract` 独立命令、MCP 五工具、插件模板与 bioRxiv 案例均已落地；
+> 离线测试与 ruff / mypy strict 全绿，live 冒烟按需触发。分发名 `paper-tools-cli`
+> （`paper-search` 已占用；`paper-tools` 与 `papertools` 规范化同名被 PyPI 拒），
+> 模块 `paper_tools`，命令 `paper-tools` 与等价的 `paper-tools-cli`。
 
 ## 里程碑总览
 
@@ -14,7 +18,7 @@
 | M3 | 全文 MVP：Unpaywall + PMC OA + Europe PMC + 提取器 | 1 周 | `fetch` 拿到 OA PDF/XML/text | ✅ 完成 |
 | M4 | 搜索源扩展：Crossref + OpenAlex + S2 | 1–1.5 周 | 五源齐备，跨库补全与标识符归一 | ✅ 完成 |
 | M5 | AI 集成：MCP 服务器 + 契约冻结 | 1 周 | Qoder/Claude 可挂载使用 | ✅ 完成 |
-| M6 | 发布与插件生态 | 0.5–1 周 | PyPI 可安装，插件指南 + 模板 | 🔄 进行中（非发布部分完成） |
+| M6 | 发布与插件生态 | 0.5–1 周 | PyPI 可安装，插件指南 + 模板 | ✅ 完成 |
 
 ---
 
@@ -44,7 +48,7 @@
 - [x] `core/plugins.py`：五个 entry-point group 发现、PluginContext 注入、同名覆盖、角色注册表
 - [x] 五类 Protocol：Searcher / MetadataProvider / Locator / Downloader / Extractor
 - [x] `core/services.py`：SearchService（路由/分页）、MetadataService（补全链：id_kinds 路由、fill-missing 合并、冲突告警）、FetchService（候选收集/排序/下载路由/降级/校验/提取）
-- [x] CLI：`sources` / `providers`（按角色分组）/ `config` / `cache` / `schema` 命令；render 双输出
+- [x] CLI：`sources`（按角色分组，原 `providers` 已并入）/ `config` / `cache` / `schema` 命令；render 双输出
 - [x] tests：五角色 fake 插件注册进测试专用 entry points，端到端覆盖 search/get/fetch（含 --format text）与全部退出码
 - [x] contract 测试套件骨架（按角色参数化）；enrich 合并策略单元测试
 
@@ -71,7 +75,7 @@
 - [x] `plugins/http_direct.py`：通用 Downloader（魔数/体积/XML 校验由 FetchService 统一执行），落盘、sha256
 - [x] `plugins/pmc_oa.py`：Locator（PMC ID Converter + AWS Article Datasets）；实际下载统一由 `http_direct` 完成
 - [x] `plugins/europepmc.py` 增加 Locator：fullTextXML（实际下载统一由 `http_direct` 完成）
-- [x] `plugins/jats.py`：Extractor（XML→纯文本，内置）；`plugins/pypdf_extractor.py`：Extractor（PDF→纯文本，extra `text`）
+- [x] `plugins/jats.py`：Extractor（XML→纯文本，内置）；`plugins/pypdf_extractor.py`：Extractor（PDF→纯文本，后改为默认依赖）
 - [x] FetchService 编排落地：去重（URL+格式）、排序（格式>可信度>license）、supports() 路由、降级、landing 兜底、提取阶段
 - [x] CLI `fetch`：--format/--output/--locator/--downloader/--extractor、默认使用安全化文章标题（重名追加 ID）、按扩展名推断格式（初版支持批量 NDJSON，现改为单篇输入）
 - [x] 文件缓存与提取文本缓存命中路径；respx 回放 + live 冒烟
@@ -95,13 +99,14 @@
 
 **目标**：AI 助理两条通道（JSON CLI / MCP）都达到可日常使用的稳定度。
 
-- [x] extra `mcp`：官方 SDK（mcp>=2.0，MCPServer），`paper-tools mcp`（stdio）；缺 extra 报 USAGE 并给安装指引
-- [x] 五个工具：search_papers / get_paper / locate_fulltext / fetch_fulltext / list_sources，入参 schema 与 CLI 同源，返回同一 envelope
+- [x] MCP：官方 SDK（mcp>=2.0，MCPServer），`paper-tools-cli mcp`（stdio）；后改为默认依赖
+- [x] 五个工具：`search_papers` / `get_paper_metadata` / `locate_fulltext_link` / `fetch_fulltext` /
+      `list_sources`（初版名为 `get_paper` / `locate_fulltext`，0.3.2 更名），入参 schema 与 CLI 同源，返回同一 envelope
 - [x] `schema_version 1.0` 冻结；schema 快照测试进 CI 强制门禁（tests/snapshots/schema_v1.json + CHANGELOG）
-- [x] `examples/agent-usage.md`：shell 调用范式、退出码处理、get NDJSON 批量、错误恢复建议（示例逐条实测可执行）
-- [x] MCP 客户端挂载验证：官方 SDK ClientSession 真实 stdio 子进程往返 + live search→get→fetch 全流程；Qoder/Claude 挂载配置见 agent-usage
+- [x] AI 助理调用范式：`skills/paper-tools/`（SKILL.md + references/，含 CLI、MCP、输出契约、排障）
+- [x] MCP 客户端挂载验证：官方 SDK ClientSession 真实 stdio 子进程往返 + live search→get→fetch 全流程
 
-**验收**：MCP 客户端挂载后完成端到端文献获取；schema 快照测试拦截字段变更；agent-usage 示例逐条可执行。
+**验收**：MCP 客户端挂载后完成端到端文献获取；schema 快照测试拦截字段变更；skill 参考示例逐条可执行。
 
 ## M6 发布与插件生态（0.5–1 周）
 
@@ -112,6 +117,7 @@
       发布后验证：`uv tool run --from paper-tools-cli paper-tools --help` 与
       `... sources --json` / `search ... --json`（schema 1.1、`fulltext_links` 正常返回）；
       `uv tool install paper-tools-cli` 后命令为 `paper-tools`。
+      后续版本（0.2.0–0.3.2）改由 `v<semver>` tag 触发 GitHub Actions（PyPI OIDC）发布。
 - [x] `docs/plugin-guide.md`：五类角色接口、查询翻译表、配置命名空间、契约测试接入、多角色注册、发布流程
 - [x] 插件模板仓库（最小可运行 Searcher + MetadataProvider 示例，含 Locator/Downloader/Extractor 可选骨架）
 - [x] 以 bioRxiv 插件作为第三方案例验证扩展机制（模板派生，独立包安装后自动出现在 `sources`；真实 API 验证通过）
@@ -128,12 +134,12 @@
 
 ```bash
 uv sync                      # 安装/同步环境（含 dev 组）
-paper-tools-cli ...      # 运行 CLI
+uv run paper-tools-cli ...   # 运行 CLI
 uv run pytest                # 测试（-m live 跑真实冒烟）
 uv run ruff check . && uv run ruff format --check .
-uv run mypy src
+uv run mypy
 uv add <pkg>                 # 加依赖（自动更新 uv.lock）
-uv build && uv publish       # 发布
+uv build                     # 本地构建；发布由 v<semver> tag 触发 GitHub Actions（PyPI OIDC）
 ```
 
 ### 开发规范
@@ -154,12 +160,11 @@ uv build && uv publish       # 发布
 | 插件接口演进破坏第三方 | 生态受损 | 五角色接口保持最小；语义化版本；变更走 CHANGELOG |
 | Windows 路径/编码问题 | 本地开发受阻 | pathlib 全程、显式 UTF-8、CI 加 windows-latest 冒烟 |
 
-## Backlog（M6 之后）
+## Backlog
 
-- bioRxiv/medRxiv、arXiv q-bio 搜索插件（bioRxiv 已在 M6 作生态验证）
-- `extract` 命令：对本地 PDF/XML 文件直接跑 Extractor 流水线
-- GROBID / marker 深度全文解析（Extractor 插件，extra）
-- 多源聚合搜索与跨库排序（聚合+去重+聚合游标已实现；跨库相关性排序目前为轮转交错启发式）
+- bioRxiv/medRxiv、arXiv q-bio 搜索插件（bioRxiv 元数据插件已作为生态验证落地）
+- GROBID / marker 深度全文解析（Extractor 插件）
+- 跨库相关性排序（多源聚合、去重与聚合游标已实现，当前为轮转交错）
 - 引用网络：citations / references 命令（OpenAlex/S2 数据）
 - 导出 BibTeX / CSL-JSON
 - 机构订阅场景：仅解析并展示机构访问链接，不获取内容

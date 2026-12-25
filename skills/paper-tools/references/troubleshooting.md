@@ -4,7 +4,7 @@
 
 - Unpaywall 邮箱未设置（`plugins.unpaywall.email` 与 `general.mailto` 都为空）：运行 `paper-tools-cli config set general.mailto <email>` 或 `paper-tools-cli config set plugins.unpaywall.email <email>`。
 - TOML 无效或值类型错误：运行 `paper-tools-cli config list` 定位问题。
-- 环境变量覆盖配置文件：检查 `PAPER_TOOLS_*`。
+- 环境变量覆盖配置文件：检查 `PAPER_TOOLS_<SECTION>__<KEY>`；未知 section、未知键或缺少双下划线会直接报 `CONFIG` 并终止启动。
 
 ## UPSTREAM
 

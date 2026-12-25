@@ -33,7 +33,7 @@ paper-tools-cli <command> --help
 | `fetch ID` | 一键定位 → 下载 → 可选提取 | `--format`、`--output`、`--locator`、`--downloader`、`--extractor` |
 | `sources` | 列出五类插件及加载警告 | `--json` |
 | `config get/set/list/path` | 管理配置 | 点分键；`set` 值为 TOML literal 或字符串 |
-| `cache clear/stats` | 清理 HTTP 等 KV 缓存或查看统计 | `clear` 保留产物文件 |
+| `cache clear/gc/stats` | 清理缓存、回收孤立产物或查看统计 | `clear` 保留产物文件，`--all` 连产物一起删 |
 | `schema [COMMAND]` | 导出 JSON Schema | 支持 `search/get/locate/download/extract/fetch` |
 | `mcp` | 启动 stdio MCP 服务器 | 默认内置 |
 

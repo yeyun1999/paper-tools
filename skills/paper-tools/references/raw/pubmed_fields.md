@@ -1,4 +1,4 @@
-### PubMed 检索字段速查表
+# PubMed 检索字段速查表
 
 | 字段名（标签） | 字段描述 | 检索示例 |
 | :--- | :--- | :--- |
@@ -54,7 +54,7 @@
 
 
 
-### 常用 `[pt]` 文献类型代码表
+## 常用 `[pt]` 文献类型代码表
 在 PubMed 中，`[pt]`（Publication Type，文献类型）字段标签用于精准限定文章的信息类型或传达方式。
 
 | 文献类型分类 | 英文文献类型名称 | 对应 `[pt]` 检索代码 | 描述与说明 |
@@ -76,8 +76,8 @@
 | | Editorial | `Editorial[pt]` | 社论，期刊编辑或出版商对当前医学/科学事务发表的观点或政策声明。 |
 | | Letter | `Letter[pt]` | 读者来信，针对期刊已发表文章的评论或专业交流。 |
 
-### 💡 `[pt]` 字段检索注意事项
+## `[pt]` 字段检索注意事项
 
 1. **自动扩展下位词**：默认情况下，使用 `[pt]` 检索时会自动包含其下位的文献类型（例如检索 `Review[pt]` 可能会包含 `Systematic Review`）。若需精确限定单一类型，可使用 `[pt:noexp]` 关闭自动扩展。
-2. **大小写与拼写**：在高级检索框中使用时，必须使用完整的英文名称，如 `Randomized Controlled Trial[pt]`，不能简写或随意更改大小写。
-3. **结合布尔逻辑**：常与 `AND` 结合使用以缩小范围，例如查找关于“心力衰竭”的随机对照试验：`"Heart Failure"[MeSH] AND "Randomized Controlled Trial"[pt]`。
+2. **大小写与拼写**：使用完整的英文名称，如 `Randomized Controlled Trial[pt]`，不要简写。
+3. **结合布尔逻辑**：常与 `AND` 结合使用以缩小范围，例如查找关于“心力衰竭”的随机对照试验：`"Heart Failure"[mh] AND "Randomized Controlled Trial"[pt]`。

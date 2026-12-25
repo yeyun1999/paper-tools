@@ -21,7 +21,7 @@ paper-tools-cli get pmid:38308006 --json          # AI 助理：稳定 JSON 输�
 paper-tools-cli locate pmcid:PMC13434336 --json  # 只定位全文链接，不下载
 paper-tools-cli download "$FULLTEXT_URL" --output title.pdf
 paper-tools-cli extract title.pdf --output title.txt # 本地 PDF/JATS XML → 纯文本
-paper-tools-cli fetch pmcid:PMC13434336 --output title.txt   # 一键：定位locate → 下载download → 提取extract
+paper-tools-cli fetch pmcid:PMC13434336 --output title.txt   # 一键：locate → download → extract
 paper-tools-cli fetch doi:10.1093/nar/gkag769 --format pdf
 paper-tools-cli sources                            # 查看已注册插件
 ```
@@ -39,15 +39,16 @@ AI 助理除 `--json` CLI 外，还可挂载 MCP 服务器（stdio，五个工�
       "command": "uvx",
       "args": ["paper-tools-cli","mcp"],
       "env":{
-        "PAPER_TOOLS_MAILTO":"",
-        "PAPER_TOOLS_PUBMED__API_KEY":"your_ncbi_key",
-        "PAPER_TOOLS_OPENALEX__API_KEY":"your_openalex_key",
-        "PAPER_TOOLS_SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
+        "PAPER_TOOLS_GENERAL__MAILTO":"",
+        "PAPER_TOOLS_PLUGINS__PUBMED__API_KEY":"your_ncbi_key",
+        "PAPER_TOOLS_PLUGINS__OPENALEX__API_KEY":"your_openalex_key",
+        "PAPER_TOOLS_PLUGINS__SEMANTIC_SCHOLAR__API_KEY":"your_s2_key"
       }
     }
   }
 }
 ```
+
 ## 安装
 
 PyPI 分发名为 `paper-tools-cli`，安装后提供同名命令 `paper-tools-cli`，另有功能完全一致的 `paper-tools`：

@@ -28,7 +28,7 @@ paper-tools-cli sources --json
 
 ## 硬约束
 
-- 密钥走 `ctx.config.plugin_config("<name>")` / 环境变量，禁止出现在日志与 JSON 输出。
+- 密钥走 `ctx.config.plugin_config("<name>")` / 环境变量 `PAPER_TOOLS_PLUGINS__<NAME>__<OPTION>`，禁止出现在日志与 JSON 输出。
 - 不可信 XML 一律 `defusedxml` 解析。
 - 每个声明角色必须通过契约测试；新增上游 API 必须附 respx 回放测试。
 
