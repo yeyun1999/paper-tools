@@ -89,7 +89,7 @@ paper-tools/
 │   ├── config.md               # 配置与环境变量指南
 │   ├── roadmap.md              # 开发计划
 │   └── plugin-guide.md         # 插件开发指南
-├── skills/paper-tools/         # AI 助理 skill（SKILL.md + references/）
+├── skills/paper-tools/         # AI 助理 skill（SKILL.md + references/），随 wheel 打包为 paper_tools/_skill/
 ├── src/paper_tools/
 │   ├── __init__.py             # __version__
 │   ├── __main__.py             # python -m paper_tools
@@ -97,7 +97,7 @@ paper-tools/
 │   │   ├── app.py              # Typer 根应用、全局选项、异常→退出码映射
 │   │   ├── search.py / get.py / fetch.py / fulltext.py
 │   │   ├── inventory.py        # sources 命令
-│   │   ├── config_cmd.py / cache_cmd.py / schema.py / mcp_cmd.py
+│   │   ├── config_cmd.py / cache_cmd.py / schema.py / mcp_cmd.py / skill_cmd.py
 │   │   └── render.py           # Rich 表格与 JSON 双输出
 │   ├── core/
 │   │   ├── models.py           # Paper / Identifier / SearchPage / FullText ...
@@ -107,6 +107,7 @@ paper-tools/
 │   │   ├── http.py             # 限流、重试、UA、超时
 │   │   ├── cache.py            # diskcache 封装 + 产物文件缓存
 │   │   ├── plugins.py          # entry points 发现、注册表、上下文注入
+│   │   ├── skill.py            # 随包 skill 的安装/更新/卸载与清单校验
 │   │   └── services.py         # SearchService / MetadataService / FetchService
 │   ├── plugins/                # 内置插件（每个一文件，复杂者可成包）
 │   │   ├── pubmed.py           # Searcher + MetadataProvider
@@ -432,6 +433,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 | `config get\|set\|list\|path` | 配置管理 | 点分键，如 `plugins.unpaywall.email` |
 | `cache clear [--all]\|gc\|stats` | 缓存管理 | `clear` 默认保留产物，`--all` 同时删除 PDF/XML/文本；`gc` 清理孤立产物；`stats` 分别统计 KV 与产物体积 |
 | `schema [COMMAND]` | 导出 JSON Schema（AI 用） | |
+| `skill install\|update\|uninstall\|list` | 管理随包分发的 agent skill | `--agent`（可重复）、`--dir`（可重复，直接指定目录）、`--name`（目录名被占用时改名）、`--force`（覆盖非本工具安装或被改动的目录） |
 | `mcp` | 启动 MCP 服务器（stdio） | |
 
 全局选项：`--json`、`--quiet`、`--verbose`、`--no-cache`、`--timeout SECONDS`、`--config PATH`、`--version`。

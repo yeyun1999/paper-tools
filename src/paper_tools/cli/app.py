@@ -21,6 +21,7 @@ from paper_tools.cli import (
     mcp_cmd,
     schema,
     search,
+    skill_cmd,
 )
 from paper_tools.cli.context import GlobalOpts
 
@@ -66,7 +67,7 @@ class GlobalOptionGroup(TyperGroup):
 app = typer.Typer(
     cls=GlobalOptionGroup,
     no_args_is_help=True,
-    add_completion=False,
+    add_completion=True,
     pretty_exceptions_enable=False,
     help="Literature search and open-access full-text retrieval for researchers and AI assistants.",
 )
@@ -118,7 +119,18 @@ def root(
     ctx.obj = opts
 
 
-for _module in (search, get, fulltext, fetch, inventory, config_cmd, cache_cmd, schema, mcp_cmd):
+for _module in (
+    search,
+    get,
+    fulltext,
+    fetch,
+    inventory,
+    config_cmd,
+    cache_cmd,
+    schema,
+    skill_cmd,
+    mcp_cmd,
+):
     _module.register(app)
 
 

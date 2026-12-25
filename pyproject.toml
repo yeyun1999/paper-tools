@@ -89,6 +89,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/paper_tools"]
+# 随包分发 agent skill，供 `paper-tools-cli skill install` 使用
+force-include = { "skills/paper-tools" = "paper_tools/_skill/paper-tools" }
 
 # 子项目是独立分发包，不随主包 sdist 一起上传
 [tool.hatch.build.targets.sdist]

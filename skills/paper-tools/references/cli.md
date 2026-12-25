@@ -35,6 +35,7 @@ paper-tools-cli <command> --help
 | `config get/set/list/path` | 管理配置 | 点分键；`set` 值为 TOML literal 或字符串 |
 | `cache clear/gc/stats` | 清理缓存、回收孤立产物或查看统计 | `clear` 保留产物文件，`--all` 连产物一起删 |
 | `schema [COMMAND]` | 导出 JSON Schema | 支持 `search/get/locate/download/extract/fetch` |
+| `skill install/update/uninstall/list` | 管理随包分发的 agent skill | `--agent`、`--dir`、`--name`、`--force` |
 | `mcp` | 启动 stdio MCP 服务器 | 默认内置 |
 
 ## 检索
@@ -100,6 +101,22 @@ paper-tools-cli extract papers/paper.xml --output papers/paper.txt --json
 - `download` 未指定格式时依次按 `--output` 扩展名、URL 路径推断；显式无扩展名输出默认 PDF。
 - `fetch` 默认使用安全化文章标题；重名时追加 DOI、PMID、PMCID 等 ID。
 - 内置下载器只有 `http_direct`；第三方下载器可通过 entry points 接入。
+
+## Agent skill 管理
+
+```bash
+paper-tools-cli skill list                            # 内置 skill 版本与各目标目录状态
+paper-tools-cli skill install                         # 安装到所有已检测到的 agent skill 目录
+paper-tools-cli skill install --agent agents          # 只装指定 agent
+paper-tools-cli skill install --dir ./skills          # 直接指定目录
+paper-tools-cli skill install --name paper-tools-lit  # 名称被占用时改名安装
+paper-tools-cli skill update                          # 刷新已安装副本
+paper-tools-cli skill uninstall                       # 删除本工具安装的副本
+```
+
+- 默认目标来自内置 `{agent: 目录}` 字典（当前仅 `agents` → `~/.agents/skills`），只取已检测到的目录；显式给 `--agent` / `--dir` 时不再要求目录已存在。
+- 安装时写入 `.paper-tools-skill.json`（`name`、`tool_version`、各文件 sha256），据此判定 `missing` / `installed` / `outdated` / `modified` / `foreign`。
+- 目标目录已存在且不是本工具安装的（`foreign`）时拒绝安装，用 `--name` 换名；安装后被改动（`modified`）或非本工具安装的目录，`update` / `uninstall` 需要 `--force`。
 
 ## 输出与错误
 

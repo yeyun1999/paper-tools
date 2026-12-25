@@ -6,6 +6,17 @@ JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何�
 
 ## [未发布]
 
+### 新增
+
+- **新增 `paper-tools-cli skill` 命令**：把随 wheel 分发的 agent skill（仓库 `skills/paper-tools`，
+  打包为 `paper_tools/_skill/paper-tools`）安装、更新、删除到常见 agent skill 目录。默认目标是内置
+  `{agent: 目录}` 字典中已检测到的目录（当前仅 `agents` → `~/.agents/skills`），可用 `--agent` 限定、
+  `--dir` 直接指定目录；`--name` 用于目录名被其他 skill 占用时改名安装（同时改写 `SKILL.md`
+  frontmatter 的 `name`）。安装时写入 `.paper-tools-skill.json`（`name`、`tool_version`、各文件
+  sha256），据此判定 `missing` / `installed` / `outdated` / `modified` / `foreign`；非本工具安装或
+  安装后被改动的目录，`install` / `update` / `uninstall` 一律拒绝，需显式 `--force`。
+  子命令 `install` / `update` / `uninstall` / `list` 均支持 `--json`，输出契约不变。
+
 ### 变更
 
 - **环境变量统一为 `PAPER_TOOLS_<第一级>__<第二级>`（破坏性）**：所有配置键（含此前没有

@@ -69,6 +69,19 @@ uv run ruff check .          # lint
 uv run mypy                  # 类型检查
 ```
 
+## AI 助理 skill
+
+随包分发一份 agent skill（`SKILL.md` + `references/`），可安装到常见 agent 的 skill 目录：
+
+```bash
+paper-tools-cli skill install        # 装到所有已检测到的目录（默认 ~/.agents/skills）
+paper-tools-cli skill list           # 状态：missing / installed / outdated / modified / foreign
+paper-tools-cli skill update         # 升级到当前版本
+paper-tools-cli skill uninstall      # 删除
+```
+
+目录名已被其他 skill 占用时用 `--name` 改名安装，或用 `--dir` 直接指定目录。
+
 ## 插件生态
 
 五类能力（检索 / 元数据补全 / 全文定位 / 下载 / 文本提取）全部插件化，第三方包安装后自动注册：
