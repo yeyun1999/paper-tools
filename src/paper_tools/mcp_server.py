@@ -24,12 +24,12 @@ _INSTRUCTIONS = """\
 Literature search and open-access full-text retrieval for biomedical research.
 
 Typical flow: search_papers -> get_paper_metadata (full metadata) ->
-locate_fulltext_link (inspect OA candidates) -> fetch_fulltext (pdf / xml / text).
-fetch_fulltext can also return a character slice of the body text
-(include_text + max_chars + start) so the file never has to be read separately.
-Only official APIs and open-access copies are used; closed-access papers return
-an error envelope with code FULLTEXT_UNAVAILABLE and a publisher link instead of
-full text.
+locate_fulltext_link (inspect OA candidates) -> fetch_fulltext (pdf / xml /
+text, text by default). fetch_fulltext can also return a character slice of the
+body text (include_text + max_chars + start) so the file never has to be read
+separately. Only official APIs and open-access copies are used; closed-access
+papers return an error envelope with code FULLTEXT_UNAVAILABLE and a publisher
+link instead of full text.
 
 Every tool returns a JSON object: on success {schema_version, command, data,
 warnings}; on failure {schema_version, error: {code, message, details}}.
@@ -268,8 +268,9 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
         description=(
             "Retrieve open-access full text (pdf|xml|text) for one paper. "
             "Returns a FullText envelope with the local file path, sha256, and "
-            "provenance. With include_text=true it also returns a character slice "
-            "of the stored body text (text or xml files only). "
+            "provenance. Without format and a recognizable output extension it "
+            "defaults to text. With include_text=true it also returns a character "
+            "slice of the stored body text (text or xml files only). "
             "Closed-access papers return a FULLTEXT_UNAVAILABLE error "
             "envelope with the publisher link; never bypass paywalls."
         )
@@ -281,7 +282,7 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             Field(
                 description=(
                     "Output format: pdf | xml | text (download + extract). If omitted, infer "
-                    "from the output extension; default to pdf when no extension is present."
+                    "from the output extension; default to text when no extension is present."
                 )
             ),
         ] = None,
@@ -361,6 +362,7 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
                 locators=locator_names,
                 downloader=downloader,
                 extractor=extractor,
+                default_fmt="text",
             )
             if include_text and result.format == "pdf":
                 raise UsageError(_TEXT_FORMATS_ONLY)

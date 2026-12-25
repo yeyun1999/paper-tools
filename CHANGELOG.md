@@ -6,6 +6,12 @@ JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何�
 
 ## [未发布]
 
+### 变更
+
+- **MCP `fetch_fulltext` 默认格式改为 text**：未传 `format` 且输出路径（含配置 `fetch.output`）
+  没有可识别扩展名时，默认下载并提取纯文本；显式 `format` 与 `.pdf` / `.xml` / `.txt`
+  扩展名推断仍然优先。CLI `fetch` 的默认格式不变，仍为 pdf。
+
 ## [0.3.2] - 2026-12-25
 
 ### 新增

@@ -547,6 +547,7 @@ class FetchService:
         locators: list[str] | None = None,
         downloader: str | None = None,
         extractor: str | None = None,
+        default_fmt: ArtifactFormat = "pdf",
     ) -> tuple[FullText, list[str]]:
         """Retrieve, validate, optionally extract, and store a paper's full text.
 
@@ -561,6 +562,7 @@ class FetchService:
             locators: Locator plugin names, or ``None`` to use configured locators.
             downloader: Force one downloader plugin instead of candidate recommendations.
             extractor: Force one extractor plugin for conversion to text.
+            default_fmt: Format used when neither ``fmt`` nor the output extension picks one.
 
         Returns:
             The stored full-text record, warnings, and failed-attempt messages.
@@ -571,7 +573,7 @@ class FetchService:
             FullTextUnavailableError: If no candidate can be retrieved successfully.
             UpstreamError: If metadata enrichment fails.
         """
-        output_path, artifact_format = self._resolve_output(fmt, output)
+        output_path, artifact_format = self._resolve_output(fmt, output, default_fmt)
         paper, candidates, warnings = self._locate(identifier, locators)
         if output_path is None:
             output_path = self._default_output(
@@ -759,13 +761,14 @@ class FetchService:
         return digest
 
     def _resolve_output(
-        self, fmt: ArtifactFormat | None, output: Path | None
+        self, fmt: ArtifactFormat | None, output: Path | None, default_fmt: ArtifactFormat = "pdf"
     ) -> tuple[Path | None, ArtifactFormat]:
         """Resolve the final output path and validate its format.
 
         Args:
             fmt: Explicit format, which must agree with a recognized output suffix.
             output: Explicit path, configured path, or ``None`` for automatic naming.
+            default_fmt: Format used when neither ``fmt`` nor the suffix selects one.
 
         Returns:
             The resolved path (or ``None``) and effective artifact format.
@@ -776,7 +779,7 @@ class FetchService:
         configured_output = self._config.fetch.output
         output_path = output or (Path(configured_output) if configured_output else None)
         if output_path is None:
-            return None, fmt or "pdf"
+            return None, fmt or default_fmt
         if output_path.exists() and output_path.is_dir():
             raise UsageError(f"Output path is a directory: {output_path}")
         suffix = output_path.suffix.lower()
@@ -785,7 +788,7 @@ class FetchService:
             raise UsageError(
                 f"Unsupported output extension {suffix!r}; expected .pdf, .xml, or .txt."
             )
-        artifact_format = fmt or inferred_format or "pdf"
+        artifact_format = fmt or inferred_format or default_fmt
         if inferred_format is not None and inferred_format != artifact_format:
             raise UsageError(
                 f"Output extension {suffix!r} implies format {inferred_format!r}, "
