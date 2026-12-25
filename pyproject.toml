@@ -1,6 +1,6 @@
 [project]
 name = "paper-tools-cli"
-version = "0.3.2"
+version = "0.3.3"
 description = "Literature search and open-access full-text retrieval CLI for biomedical researchers and AI assistants"
 readme = "README.md"
 license = "MIT"

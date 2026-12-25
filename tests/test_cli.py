@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 
 from paper_tools import __version__
 from paper_tools.cli import cache_cmd, context, render
-from paper_tools.cli.app import _force_utf8_streams, app
+from paper_tools.cli.app import _force_utf8_streams, _normalize_args, app
 from paper_tools.core.config import load_config
 from paper_tools.core.services import Services
 
@@ -596,6 +596,31 @@ def test_help_lists_available_plugins_and_descriptions() -> None:
     config_set = runner.invoke(app, ["config", "set", "--help"])
     assert "Dotted key" in config_set.stdout
     assert "TOML literal" in config_set.stdout
+
+
+def test_shell_completion_is_wired_up() -> None:
+    root = CliRunner(env={"COLUMNS": "200"}).invoke(app, ["--help"])
+    assert root.exit_code == 0
+    assert "--install-completion" in root.stdout
+    assert "--show-completion" in root.stdout
+    assert _normalize_args(["skill", "list", "--show-completion"]) == [
+        "--show-completion",
+        "skill",
+        "list",
+    ]
+
+    completed = CliRunner().invoke(
+        app,
+        [],
+        prog_name="paper-tools-cli",
+        env={
+            "_PAPER_TOOLS_CLI_COMPLETE": "complete_bash",
+            "COMP_WORDS": "paper-tools-cli ",
+            "COMP_CWORD": "1",
+        },
+    )
+    assert completed.exit_code == 0
+    assert {"search", "fetch", "skill"} <= set(completed.stdout.split())
 
 
 def test_fetch_locator_comma_separated(cli: CliRunner, tmp_path: Path) -> None:

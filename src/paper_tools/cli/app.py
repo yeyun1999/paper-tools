@@ -25,7 +25,14 @@ from paper_tools.cli import (
 )
 from paper_tools.cli.context import GlobalOpts
 
-_GLOBAL_FLAGS = {"--json", "--quiet", "--verbose", "--no-cache"}
+_GLOBAL_FLAGS = {
+    "--json",
+    "--quiet",
+    "--verbose",
+    "--no-cache",
+    "--install-completion",
+    "--show-completion",
+}
 _GLOBAL_VALUE_OPTS = {"--timeout", "--config"}
 
 

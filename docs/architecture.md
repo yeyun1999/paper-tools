@@ -436,7 +436,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 | `skill install\|update\|uninstall\|list` | 管理随包分发的 agent skill | `--agent`（可重复）、`--dir`（可重复，直接指定目录）、`--name`（目录名被占用时改名）、`--force`（覆盖非本工具安装或被改动的目录） |
 | `mcp` | 启动 MCP 服务器（stdio） | |
 
-全局选项：`--json`、`--quiet`、`--verbose`、`--no-cache`、`--timeout SECONDS`、`--config PATH`、`--version`。
+全局选项：`--json`、`--quiet`、`--verbose`、`--no-cache`、`--timeout SECONDS`、`--config PATH`、`--version`、`--install-completion`、`--show-completion`（Typer 内置 shell 补全，bash/zsh/fish/PowerShell）。
 
 ### 9.2 JSON 输出契约（AI 助理主通道）
 

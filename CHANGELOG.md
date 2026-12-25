@@ -4,10 +4,14 @@
 JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何字段变更必须更新
 `tests/snapshots/schema_v1.json` 快照、在本文件标注，并视为破坏性变更（提升 schema_version）。
 
-## [未发布]
+## [0.3.3] - 2026-12-25
 
 ### 新增
 
+- **CLI 支持 shell 自动补全**：启用 Typer 内置补全，新增全局选项 `--install-completion`（自动检测
+  shell 并写入补全脚本，重启终端生效）与 `--show-completion`（只打印脚本，便于手动安装）。
+  支持 bash、zsh、fish、PowerShell；两个选项与 `--json` 等全局选项一样可写在子命令之后。
+  `paper-tools` 与 `paper-tools-cli` 两个入口需分别安装各自的补全脚本。
 - **新增 `paper-tools-cli skill` 命令**：把随 wheel 分发的 agent skill（仓库 `skills/paper-tools`，
   打包为 `paper_tools/_skill/paper-tools`）安装、更新、删除到常见 agent skill 目录。默认目标是内置
   `{agent: 目录}` 字典中已检测到的目录（当前仅 `agents` → `~/.agents/skills`），可用 `--agent` 限定、

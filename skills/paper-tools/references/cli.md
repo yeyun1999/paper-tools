@@ -20,6 +20,8 @@ paper-tools-cli <command> --help
 | `--timeout SECONDS` | 覆盖 HTTP 超时 |
 | `--config PATH` | 使用指定 TOML 配置 |
 | `--version` | 显示版本 |
+| `--install-completion` | 为当前 shell 安装自动补全，重启终端后生效 |
+| `--show-completion` | 打印当前 shell 的补全脚本，便于手动安装或自定义 |
 
 ## 命令
 
@@ -101,6 +103,17 @@ paper-tools-cli extract papers/paper.xml --output papers/paper.txt --json
 - `download` 未指定格式时依次按 `--output` 扩展名、URL 路径推断；显式无扩展名输出默认 PDF。
 - `fetch` 默认使用安全化文章标题；重名时追加 DOI、PMID、PMCID 等 ID。
 - 内置下载器只有 `http_direct`；第三方下载器可通过 entry points 接入。
+
+## Shell 自动补全
+
+```bash
+paper-tools-cli --install-completion   # 自动检测 shell 并写入补全脚本，重启终端后生效
+paper-tools-cli --show-completion      # 只打印补全脚本，便于手动安装或自定义
+```
+
+- 支持 bash（`~/.bash_completions/paper-tools-cli.sh` + `~/.bashrc`）、zsh（`~/.zfunc/_paper-tools-cli` + `~/.zshrc`）、fish（`~/.config/fish/completions/`）、PowerShell（写入 `$profile`）。
+- 补全命令、子命令与选项名；脚本通过环境变量回调本程序，不依赖额外依赖。
+- `paper-tools` 与 `paper-tools-cli` 是两个入口，各自安装自己的补全脚本，需要分别执行。
 
 ## Agent skill 管理
 

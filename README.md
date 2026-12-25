@@ -57,6 +57,7 @@ PyPI 分发名为 `paper-tools-cli`，安装后提供同名命令 `paper-tools-c
 uv tool install paper-tools-cli          # 或 pipx install paper-tools-cli
 paper-tools-cli search "CRISPR" --limit 5 --json   # 也可写作 paper-tools
 uvx paper-tools-cli sources              # 免安装一次性运行
+paper-tools-cli --install-completion     # 为当前 shell 安装命令补全（bash/zsh/fish/PowerShell）
 ```
 
 ## 安装与运行（开发）
