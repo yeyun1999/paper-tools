@@ -10,7 +10,7 @@ import typer
 from pydantic import BaseModel
 
 from paper_tools.cli import context, render
-from paper_tools.core.config import FetchConfig, load_config
+from paper_tools.core.config import FetchConfig, OutputConfig, load_config
 from paper_tools.core.errors import ConfigError, PaperToolsError, UsageError
 from paper_tools.core.models import ArtifactFormat, ExtractedFormat
 from paper_tools.core.plugins import available_names
@@ -65,7 +65,7 @@ def _run(
     ctx: typer.Context,
     command: str,
     operation: Callable[[Services], tuple[_Result, list[str]]],
-    renderer: Callable[[_Result], None],
+    renderer: Callable[[_Result, OutputConfig], None],
 ) -> None:
     opts = ctx.obj
     with render.error_guard(opts, command):
@@ -84,7 +84,7 @@ def _run(
                 render.success_envelope(command, result.model_dump(mode="json"), warnings)
             )
         else:
-            renderer(result)
+            renderer(result, services.config.output)
             render.show_warnings(warnings, opts)
 
 
@@ -163,7 +163,7 @@ def register(app: typer.Typer) -> None:
             lambda services: services.fetch.download(
                 url, fmt=parse_format(fmt), output=output, downloader=downloader
             ),
-            render.render_downloaded_fulltext,
+            lambda result, _output: render.render_downloaded_fulltext(result),
         )
 
     @app.command()
@@ -196,5 +196,5 @@ def register(app: typer.Typer) -> None:
                 extractor=extractor,
                 fmt=parse_extracted_format(fmt),
             ),
-            render.render_extracted_fulltext,
+            lambda result, _output: render.render_extracted_fulltext(result),
         )

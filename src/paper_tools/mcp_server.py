@@ -274,8 +274,9 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             "provenance. Without format and a recognizable output extension it "
             "defaults to markdown. With include_text=true it also returns a character "
             "slice of the stored body (text, markdown, or xml files only). "
-            "Closed-access papers return a FULLTEXT_UNAVAILABLE error "
-            "envelope with the publisher link; never bypass paywalls."
+            "When mcp and the agent are not on the same computer, the agent cannot "
+            "serve the output file; include_text=true must be set, if a PDF is needed, "
+            "you can use the locate_fulltext_link method to obtain a link for yourself to download it."
         )
     )
     def fetch_fulltext(

@@ -20,4 +20,4 @@ def register(app: typer.Typer) -> None:
                     render.success_envelope("sources", data, services.registry.load_warnings)
                 )
             else:
-                render.render_inventory(data)
+                render.render_inventory(data, services.config.output)

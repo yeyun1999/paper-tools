@@ -9,10 +9,13 @@ from typing import Any
 
 import typer
 from rich.console import Console
+from rich.errors import StyleSyntaxError
+from rich.style import Style
 from rich.table import Table
 
 from paper_tools.cli.context import GlobalOpts
-from paper_tools.core.errors import PaperToolsError
+from paper_tools.core.config import OutputConfig
+from paper_tools.core.errors import ConfigError, PaperToolsError
 from paper_tools.core.fields import all_field_names, parse_field_paths, project_field_paths
 from paper_tools.core.models import (
     SCHEMA_VERSION,
@@ -26,6 +29,53 @@ from paper_tools.core.models import (
 
 console = Console()
 err_console = Console(stderr=True)
+
+
+def _tokens(value: str | list[str]) -> list[str]:
+    items = [value] if isinstance(value, str) else list(value)
+    return [item.strip() for item in items]
+
+
+def _pick(tokens: list[str], index: int) -> str:
+    """One token stripes every other row; several tokens cycle row by row."""
+    if not tokens:
+        return ""
+    if len(tokens) == 1:
+        return tokens[0] if index % 2 else ""
+    return tokens[index % len(tokens)]
+
+
+def _compose(color: str, background: str) -> str:
+    return " ".join(part for part in (color, f"on {background}" if background else "") if part)
+
+
+def _validate(tokens: list[str], keys: str, background: bool) -> None:
+    for token in tokens:
+        if not token:
+            continue
+        try:
+            Style.parse(f"on {token}" if background else token)
+        except StyleSyntaxError as exc:
+            raise ConfigError(f"Invalid {keys} ({token!r}): {exc}") from exc
+
+
+def header_style(output: OutputConfig) -> str | None:
+    """Header style from config; None keeps rich's default bold header."""
+    color = output.table_header_color.strip()
+    background = output.table_header_background.strip()
+    _validate([color], "output.table_header_color", background=False)
+    _validate([background], "output.table_header_background", background=True)
+    style = _compose(color, background)
+    return f"bold {style}" if style else None
+
+
+def row_style(output: OutputConfig, index: int) -> str | None:
+    """Row style for a zero-based row index; None leaves the row untouched."""
+    colors = _tokens(output.table_row_color)
+    backgrounds = _tokens(output.table_row_background)
+    _validate(colors, "output.table_row_color", background=False)
+    _validate(backgrounds, "output.table_row_background", background=True)
+    return _compose(_pick(colors, index), _pick(backgrounds, index)) or None
 
 
 def success_envelope(command: str, data: Any, warnings: list[str]) -> dict[str, Any]:
@@ -105,22 +155,26 @@ def _truncate(text: str, width: int) -> str:
     return text if len(text) <= width else text[: width - 1] + "…"
 
 
-def render_search_page(page: SearchPage) -> None:
-    table = Table(title=f"Results from {page.source} (total: {page.total})")
+def render_search_page(page: SearchPage, output: OutputConfig) -> None:
+    table = Table(
+        title=f"Results from {page.source} (total: {page.total})",
+        header_style=header_style(output),
+    )
     table.add_column("#", justify="right", style="dim")
     table.add_column("Year", justify="right")
-    table.add_column("Title", max_width=60)
+    table.add_column("Title", overflow="fold")
     table.add_column("Journal", max_width=25)
-    table.add_column("DOI", max_width=30)
+    table.add_column("DOI", overflow="fold")
     table.add_column("OA")
     for i, paper in enumerate(page.items, 1):
         table.add_row(
             str(i),
             str(paper.year or ""),
-            _truncate(paper.title, 60),
+            paper.title,
             _truncate(paper.journal or "", 25),
             paper.identifiers.get("doi", ""),
             paper.oa_status,
+            style=row_style(output, i - 1),
         )
     console.print(table)
     if page.next_cursor:
@@ -153,24 +207,25 @@ def render_fulltext(result: FullText) -> None:
         console.print(f"  extracted from {result.extracted_from} by {result.extractor}")
 
 
-def render_fulltext_links(result: FullTextLinks) -> None:
+def render_fulltext_links(result: FullTextLinks, output: OutputConfig) -> None:
     console.print(f"[bold]{result.paper.title or 'Full-text candidates'}[/bold]")
     if not result.candidates:
         console.print("No full-text candidates found.")
         return
-    table = Table()
+    table = Table(header_style=header_style(output))
     table.add_column("Format")
     table.add_column("URL")
     table.add_column("Locators")
     table.add_column("Downloaders")
     table.add_column("License")
-    for candidate in result.candidates:
+    for index, candidate in enumerate(result.candidates):
         table.add_row(
             candidate.format,
             candidate.url,
             ", ".join(candidate.locator),
             ", ".join(candidate.downloaders),
             candidate.license or "",
+            style=row_style(output, index),
         )
     console.print(table)
 
@@ -186,20 +241,26 @@ def render_extracted_fulltext(result: ExtractedFullText) -> None:
     console.print(f"  extractor: {result.extractor}")
 
 
-def render_inventory(groups: dict[str, list[dict[str, Any]]]) -> None:
+def render_inventory(groups: dict[str, list[dict[str, Any]]], output: OutputConfig) -> None:
     for role, entries in groups.items():
-        table = Table(title=role)
+        table = Table(title=role, header_style=header_style(output))
         table.add_column("Name", style="bold")
         table.add_column("Version")
         table.add_column("Description")
         table.add_column("Attributes")
-        for entry in entries:
+        for index, entry in enumerate(entries):
             attrs = ", ".join(
                 f"{key}={','.join(entry[key])}"
                 for key in ("id_kinds", "formats", "source_formats")
                 if key in entry
             )
-            table.add_row(entry["name"], entry["version"], entry["description"], attrs)
+            table.add_row(
+                entry["name"],
+                entry["version"],
+                entry["description"],
+                attrs,
+                style=row_style(output, index),
+            )
         console.print(table)
 
 

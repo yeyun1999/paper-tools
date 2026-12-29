@@ -29,6 +29,10 @@ enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "semantic_scho
 [output]
 search_fields = ["title", "identifiers.doi", "year", "cited_by_count", "abstract"]
 get_fields = ["title", "identifiers.doi", "year", "cited_by_count", "journal", "oa_status", "abstract"]
+table_header_color = ""             # 控制台表头字体颜色；空 = 默认
+table_header_background = ""        # 控制台表头底纹；空 = 无
+table_row_color = ""                # 单个值 = 隔行；多个值的列表 = 按行轮流替换
+table_row_background = ""           # 同上
 
 [mcp]
 include_text = false              # fetch_fulltext 是否默认返回正文
@@ -44,6 +48,10 @@ email = "you@lab.org"
 - 裁剪只改输出，不触发补全：`search` 需 `--enrich`（MCP `enrich=true`）才填充摘要等元数据。
 - `mcp.include_text` / `mcp.max_chars` 只作用于 MCP `fetch_fulltext`，单次显式传参时覆盖；
   `start` 无配置项，默认 `0`。
+- `output.table_header_*` / `output.table_row_*` 只影响人类可读的控制台表格（`search`、`locate`、
+  `sources`），`--json` 不受影响；表头保留默认加粗。行样式：单个值隔行生效（第 2、4…行），多个值
+  按行轮流替换（颜色与底纹各自独立循环，列表中的空字符串表示该行不加样式）；颜色名非法报 `CONFIG`
+  （退出码 5）。
 - `fetch.format_priority` 模型已定义，但当前代码未读取。
 
 ## 环境变量
@@ -57,6 +65,9 @@ export PAPER_TOOLS_GENERAL__TIMEOUT=45
 export PAPER_TOOLS_GENERAL__MAILTO=you@lab.org
 export PAPER_TOOLS_FETCH__LOCATORS=europepmc,pmc_oa
 export PAPER_TOOLS_OUTPUT__SEARCH_FIELDS='["title", "identifiers.doi", "year"]'
+export PAPER_TOOLS_OUTPUT__TABLE_HEADER_BACKGROUND=grey30
+export PAPER_TOOLS_OUTPUT__TABLE_ROW_COLOR='["", "cyan", "yellow"]'   # 或逗号分隔：,cyan,yellow
+export PAPER_TOOLS_OUTPUT__TABLE_ROW_BACKGROUND=grey23,grey30
 export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
 export PAPER_TOOLS_MCP__MAX_CHARS=8000
 export PAPER_TOOLS_PLUGINS__UNPAYWALL__EMAIL=you@lab.org

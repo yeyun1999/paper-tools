@@ -136,5 +136,5 @@ def register(app: typer.Typer) -> None:
             if opts.json_output:
                 render.emit_json(render.success_envelope("search", data, warnings))
             else:
-                render.render_search_page(page)
+                render.render_search_page(page, services.config.output)
                 render.show_warnings(warnings, opts)

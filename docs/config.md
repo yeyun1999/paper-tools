@@ -49,11 +49,20 @@ paper-tools-cli config set output.search_fields '["title", "identifiers.doi", "y
 | `metadata.enrich_priority` | string[] | `pubmed, europepmc, crossref, openalex, semantic_scholar, unpaywall` | 元数据补全链顺序 |
 | `output.search_fields` | string[] | `title, identifiers.doi, year, cited_by_count, abstract` | `search`（CLI 与 MCP）默认输出字段 |
 | `output.get_fields` | string[] | `title, identifiers.doi, year, cited_by_count, journal, oa_status, abstract` | `get` 默认输出字段 |
+| `output.table_header_color` | string | `""` | 控制台表头字体颜色（rich 颜色名，如 `white`、`cyan`、`#ff8800`）；空 = 默认表头 |
+| `output.table_header_background` | string | `""` | 控制台表头底纹（rich 颜色名，如 `grey30`、`#202020`）；空 = 无底纹 |
+| `output.table_row_color` | string \| string[] | `""` | 数据行字体颜色；单个值 = 隔行生效（第 2、4…行），多个值的列表 = 按行轮流替换；空 = 不改色 |
+| `output.table_row_background` | string \| string[] | `""` | 数据行底纹；取值规则同 `table_row_color`；空 = 无底纹 |
 | `mcp.include_text` | bool | `false` | MCP `fetch_fulltext` 是否默认返回正文 |
 | `mcp.max_chars` | int（≥1） | `20000` | MCP `fetch_fulltext` 默认最多返回的字符数 |
 | `plugins.<名字>.<选项>` | 任意 | `{}` | 插件私有配置，不做类型校验 |
 
 `mcp.include_text` / `mcp.max_chars` 在单次调用显式传参时被覆盖。
+
+`output.table_header_*` / `output.table_row_*` 只影响人类可读的控制台表格（`search`、`locate`、
+`sources`），`--json` 输出不受影响。表头保留默认加粗。行样式：单个值按隔行生效（第 2、4…行）；
+多个值时按行轮流替换，颜色与底纹各自独立循环，列表中的空字符串表示该行不加样式。颜色名非法时报
+`CONFIG`（退出码 5）。
 
 ### 2.2 完整配置示例
 
@@ -76,6 +85,10 @@ enrich_priority = ["pubmed", "europepmc", "crossref", "openalex", "semantic_scho
 [output]
 search_fields = ["title", "identifiers.doi", "year", "cited_by_count", "abstract"]
 get_fields = ["title", "identifiers.doi", "year", "cited_by_count", "journal", "oa_status", "abstract"]
+table_header_color = ""             # 表头字体颜色；空 = 默认
+table_header_background = ""        # 表头底纹；空 = 无
+table_row_color = ""                # 单个值 = 隔行；多个值的列表 = 按行轮流替换
+table_row_background = ""           # 同上
 
 [mcp]
 include_text = false
@@ -153,6 +166,10 @@ server = "biorxiv"                  # biorxiv | medrxiv
 | `PAPER_TOOLS_METADATA__ENRICH_PRIORITY` | `metadata.enrich_priority` |
 | `PAPER_TOOLS_OUTPUT__SEARCH_FIELDS` | `output.search_fields` |
 | `PAPER_TOOLS_OUTPUT__GET_FIELDS` | `output.get_fields` |
+| `PAPER_TOOLS_OUTPUT__TABLE_HEADER_COLOR` | `output.table_header_color` |
+| `PAPER_TOOLS_OUTPUT__TABLE_HEADER_BACKGROUND` | `output.table_header_background` |
+| `PAPER_TOOLS_OUTPUT__TABLE_ROW_COLOR` | `output.table_row_color` |
+| `PAPER_TOOLS_OUTPUT__TABLE_ROW_BACKGROUND` | `output.table_row_background` |
 | `PAPER_TOOLS_MCP__INCLUDE_TEXT` | `mcp.include_text` |
 | `PAPER_TOOLS_MCP__MAX_CHARS` | `mcp.max_chars` |
 | `PAPER_TOOLS_PLUGINS__<名字>__<选项>` | `plugins.<名字>.<选项>` |
@@ -174,6 +191,10 @@ export PAPER_TOOLS_METADATA__ENRICH_PRIORITY=pubmed,europepmc,unpaywall
 
 export PAPER_TOOLS_OUTPUT__SEARCH_FIELDS='["title", "identifiers.doi", "year"]'
 export PAPER_TOOLS_OUTPUT__GET_FIELDS='title,abstract,cited_by_count'
+export PAPER_TOOLS_OUTPUT__TABLE_HEADER_COLOR=white
+export PAPER_TOOLS_OUTPUT__TABLE_HEADER_BACKGROUND=grey30
+export PAPER_TOOLS_OUTPUT__TABLE_ROW_COLOR='["", "cyan", "yellow"]'   # 或逗号分隔：,cyan,yellow
+export PAPER_TOOLS_OUTPUT__TABLE_ROW_BACKGROUND=grey23,grey30
 
 export PAPER_TOOLS_MCP__INCLUDE_TEXT=true
 export PAPER_TOOLS_MCP__MAX_CHARS=8000

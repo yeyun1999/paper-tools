@@ -13,7 +13,7 @@ import contextlib
 import os
 import tomllib
 from pathlib import Path
-from typing import Any, get_origin
+from typing import Any, get_args, get_origin
 
 import platformdirs
 import tomli_w
@@ -69,6 +69,10 @@ class OutputConfig(BaseModel):
             "abstract",
         ]
     )
+    table_header_color: str = ""
+    table_header_background: str = ""
+    table_row_color: str | list[str] = ""
+    table_row_background: str | list[str] = ""
 
 
 class McpConfig(BaseModel):
@@ -138,6 +142,13 @@ def _parse_env_value(raw: str) -> Any:
     return raw
 
 
+def _accepts_list(annotation: Any) -> bool:
+    """True for ``list[...]`` and unions such as ``str | list[str]``."""
+    if get_origin(annotation) is list:
+        return True
+    return any(get_origin(arg) is list for arg in get_args(annotation))
+
+
 def _apply_env(config: AppConfig) -> None:
     """Overlay ``PAPER_TOOLS_<SECTION>__<KEY>`` variables onto the loaded config.
 
@@ -182,7 +193,7 @@ def _apply_env(config: AppConfig) -> None:
                 f"expected one of {', '.join(model.model_fields)}."
             )
         field = model.model_fields[key]
-        if isinstance(value, str) and get_origin(field.annotation) is list:
+        if isinstance(value, str) and _accepts_list(field.annotation):
             value = [item.strip() for item in value.split(",") if item.strip()]
         try:
             updated = model.model_validate({**getattr(config, section).model_dump(), key: value})
