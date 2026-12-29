@@ -593,8 +593,7 @@ class _Writer:
         title = self._caption_title(node)
         alt = ": ".join(part for part in (label, title) if part)
         images = [
-            self._image(child, html=False, alt=alt or None)
-            for child in self._figure_graphics(node)
+            self._image(child, html=False, alt=alt or None) for child in self._figure_graphics(node)
         ]
         blocks = [image for image in images if image]
         if caption:
@@ -710,9 +709,7 @@ class _Writer:
         body: list[list[str]] = []
         for tag, rows in sections:
             for row in rows:
-                cells = [
-                    self._cell(cell, html=False) for cell in row if _local(cell) in _CELL_TAGS
-                ]
+                cells = [self._cell(cell, html=False) for cell in row if _local(cell) in _CELL_TAGS]
                 if not cells:
                     continue
                 header_row = tag == "thead" or all(
@@ -783,9 +780,7 @@ class _Writer:
         return blocks
 
     def _inline_children_text(self, node: Any, *, skip: set[str]) -> str:
-        parts = [
-            self._inline(child).strip() for child in node if _local(child) not in skip
-        ]
+        parts = [self._inline(child).strip() for child in node if _local(child) not in skip]
         return " ".join(part for part in parts if part)
 
     # -------------------------------------------------------------- references

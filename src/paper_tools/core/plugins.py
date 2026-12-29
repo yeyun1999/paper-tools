@@ -69,9 +69,7 @@ class Extractor(Protocol):
     meta: PluginMeta
     source_formats: frozenset[str]
 
-    def extract(
-        self, data: bytes, *, source_format: str, output_format: str = "text"
-    ) -> str: ...
+    def extract(self, data: bytes, *, source_format: str, output_format: str = "text") -> str: ...
 
 
 ROLE_GROUPS: dict[str, str] = {

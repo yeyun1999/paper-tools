@@ -121,9 +121,7 @@ class MyExtractor:
     meta = PluginMeta(...)
     source_formats = frozenset({"pdf", "xml"})
 
-    def extract(
-        self, data: bytes, *, source_format: str, output_format: str = "text"
-    ) -> str: ...
+    def extract(self, data: bytes, *, source_format: str, output_format: str = "text") -> str: ...
 ```
 
 - 返回非空正文；不可解析/空文本抛 `UpstreamError`（服务层降级到下一候选）。

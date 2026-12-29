@@ -302,8 +302,8 @@ def test_jats_markdown_links_and_footnotes(plugin_ctx: PluginContext) -> None:
     text = JatsExtractor(plugin_ctx).extract(
         RICH_JATS_XML, source_format="xml", output_format="markdown"
     )
-    assert '[Figure 1](#fig1)' in text
-    assert '[Table 1](#tab1)' in text
+    assert "[Figure 1](#fig1)" in text
+    assert "[Table 1](#tab1)" in text
     assert "[1](#ref1)" in text
     assert "[Results](#sec2)" in text
     assert '<a id="fig1"></a>' in text
