@@ -1,8 +1,43 @@
 # Changelog
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与语义化版本。
-JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.3**）：任何字段变更必须更新
+JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.4**）：任何字段变更必须更新
 `tests/snapshots/schema_v1.json` 快照、在本文件标注，并视为破坏性变更（提升 schema_version）。
+
+## [未发布]
+
+### 新增
+
+- **新增 `markdown` 产物格式**：`fetch --format markdown`（`.md`）与 `extract --format markdown`
+  下载后提取 Markdown 正文，保留标题、列表与表格结构；`locate --format markdown` 只接受 PDF/XML 来源。
+  内置 `pdf-inspector` 按输出格式选择 `process_pdf_bytes`（Markdown）或 `extract_text_bytes`（纯文本），
+  内置 `jats` 在 markdown 下输出 `#` 文章标题与按 `sec` 嵌套深度分级的 `##`/`###` 小节标题。
+- **`extract` 新增 `--format markdown|text`**；MCP `fetch_fulltext` 的 `include_text` 对 markdown 产物同样可用。
+- **JATS → Markdown 增强**（新增 `plugins/jats_markdown.py`）：保留标题层级（章节 `<label>` 序号并入标题）、粗体/斜体/上下标/等宽、
+  链接与图片、图注、列表与定义列表、代码块、引用块、表格（无跨格输出 GFM 管道表，含 `colspan`/`rowspan` 输出 HTML 表）、
+  公式（优先 `tex-math`，仅 MathML 时转 LaTeX）、脚注（`[^id]`）与交叉引用锚点链接、参考文献列表（DOI 链接）；
+  `<alternatives>` 只取主图（跳过 `content-type="thumb"` 缩略图）；图片地址优先按 PMC 指令拼成 NCBI CDN 绝对地址
+  （`https://cdn.ncbi.nlm.nih.gov/pmc/…`）：先看 `<?cloudpmc-path?>` + `<?cloudpmc-bucket cdn?>`，其次看
+  `<?image-cloudpmc-urn urn:cdn:…?>`；指令缺失或 bucket 非 `cdn` 时回退到源文件里的相对 `xlink:href`
+  （处理指令本身不会泄漏进正文）。
+
+### 破坏性变更（schema_version 1.3 → 1.4）
+
+- `ArtifactFormat` 增加 `markdown`，`ExtractedFullText.format` 由固定 `text` 改为 `text` / `markdown`；
+  `tests/snapshots/schema_v1.json` 已重生成。
+
+### 破坏性变更（CLI）
+
+- **PDF 文本提取由 pypdf 换成 pdf-inspector**：Extractor 插件名 `pypdf` → `pdf-inspector`，
+  `--extractor pypdf` 需改为 `--extractor pdf-inspector`，`fetch` / `extract` 的 JSON 溯源字段
+  `extractor` 取值同步变化。依赖由 `pypdf>=4.2` 换成 `pdf-inspector>=1.27`（Rust 实现，预编译 wheel，
+  纯文本 PDF 不触发 OCR 运行时）。
+- **`extract` 默认输出改为 markdown**（原 text）：默认扩展名由 `.txt` 变为 `.md`，显式
+  `--output *.txt` 需同时加 `--format text`。
+- **MCP `fetch_fulltext` 默认格式改为 markdown**（原 text）；未传 `format` 且输出扩展名不可识别时生效。
+- **Extractor 契约新增可选关键字 `output_format`**（`text` / `markdown`）：服务层只在插件声明该参数时
+  传入，未声明的第三方插件行为不变（继续输出纯文本）。
+- `download` 不接受 markdown（提取产物），返回 `USAGE` 并指引 `fetch` / `extract`。
 
 ## [0.3.3] - 2026-12-25
 

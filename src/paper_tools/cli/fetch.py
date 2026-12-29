@@ -25,12 +25,12 @@ except ConfigError:
     _FETCH_CONFIG = FetchConfig()
 _DEFAULT_OUTPUT = _FETCH_CONFIG.output or "safe article title in the current directory"
 _FORMAT_HELP = (
-    "Output format: pdf | xml | text (download + extract). If omitted, infer from the "
-    "--output extension; default to pdf when no extension is present."
+    "Output format: pdf | xml | text | markdown (markdown and text download + extract). "
+    "If omitted, infer from the --output extension; default to pdf when no extension is present."
 )
 _OUTPUT_HELP = (
     f"Output filename (default: {_DEFAULT_OUTPUT}). A duplicate default title gets an ID "
-    "suffix. Extensions .pdf/.xml/.txt infer --format when omitted; a missing extension "
+    "suffix. Extensions .pdf/.xml/.txt/.md infer --format when omitted; a missing extension "
     "is appended."
 )
 

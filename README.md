@@ -10,7 +10,7 @@
 ## 快速上手
 
 ```bash
-uv sync                                # PDF 文本提取（pypdf）与 MCP 已默认包含
+uv sync                                # PDF 文本提取（pdf-inspector）与 MCP 已默认包含
 # Unpaywall OA 定位需要 email（官方 API 政策，一次性配置）
 paper-tools-cli config set plugins.unpaywall.email you@example.com
 
@@ -20,15 +20,15 @@ paper-tools-cli search "CRISPR base editing" --source europepmc --enrich # 搜�
 paper-tools-cli get pmid:38308006 --json          # AI 助理：稳定 JSON 输出
 paper-tools-cli locate pmcid:PMC13434336 --json  # 只定位全文链接，不下载
 paper-tools-cli download "$FULLTEXT_URL" --output title.pdf
-paper-tools-cli extract title.pdf --output title.txt # 本地 PDF/JATS XML → 纯文本
-paper-tools-cli fetch pmcid:PMC13434336 --output title.txt   # 一键：locate → download → extract
+paper-tools-cli extract title.pdf --output title.md  # 本地 PDF/JATS XML → Markdown（默认），--format text 取纯文本
+paper-tools-cli fetch pmcid:PMC13434336 --output title.md   # 一键：locate → download → extract
 paper-tools-cli fetch doi:10.1093/nar/gkag769 --format pdf
 paper-tools-cli sources                            # 查看已注册插件
 ```
 
-`fetch` 每次只接受一个文献标识符，是一键流程；需要控制处理阶段时，可依次使用 `locate`（定位链接）、`download`（下载直链）和 `extract`（提取纯文本）。
+`fetch` 每次只接受一个文献标识符，是一键流程；需要控制处理阶段时，可依次使用 `locate`（定位链接）、`download`（下载直链）和 `extract`（提取 Markdown 或纯文本）。
 `get` 支持多 ID 批量查询。
-`fetch` 全文默认使用安全化的文章标题作为文件名并保存到当前目录，重名时追加 DOI/PMID 等 ID；可用 `--output FILE` 指定固定文件名，未指定 `--format` 时按 `.pdf` / `.xml` / `.txt` 扩展名推断格式。
+`fetch` 全文默认使用安全化的文章标题作为文件名并保存到当前目录，重名时追加 DOI/PMID 等 ID；可用 `--output FILE` 指定固定文件名，未指定 `--format` 时按 `.pdf` / `.xml` / `.txt` / `.md` 扩展名推断格式。`--format markdown` 与 `--format text` 都会下载后提取正文，markdown 保留标题、列表与表格结构。
 
 AI 助理除 `--json` CLI 外，还可挂载 MCP 服务器（stdio，五个工具与 CLI 契约一致）：
 

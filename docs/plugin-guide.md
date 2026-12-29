@@ -18,7 +18,7 @@ Searcher   Metadata   Locator    Downloader   Extractor
 | MetadataProvider | `paper_tools.metadata` | 按标识符补全 Paper（fill-missing） |
 | Locator | `paper_tools.locators` | 定位 OA 全文候选（url + format） |
 | Downloader | `paper_tools.downloaders` | 候选 URL → 字节产物 Artifact |
-| Extractor | `paper_tools.extractors` | 字节产物 → 纯文本 |
+| Extractor | `paper_tools.extractors` | 字节产物 → 纯文本或 Markdown |
 
 一个类可实现多个角色并注册进多个 group（内置 `europepmc` 同时是
 Searcher / MetadataProvider / Locator）。同名注册会覆盖并产生
@@ -121,10 +121,14 @@ class MyExtractor:
     meta = PluginMeta(...)
     source_formats = frozenset({"pdf", "xml"})
 
-    def extract(self, data: bytes, *, source_format: str) -> str: ...
+    def extract(
+        self, data: bytes, *, source_format: str, output_format: str = "text"
+    ) -> str: ...
 ```
 
-- 返回非空纯文本；不可解析/空文本抛 `UpstreamError`（服务层降级到下一候选）。
+- 返回非空正文；不可解析/空文本抛 `UpstreamError`（服务层降级到下一候选）。
+- `output_format` 是可选关键字（`text` / `markdown`）：服务层只在插件声明该参数时传入，
+  未声明的第三方插件继续按纯文本工作。
 - **不可信 XML 必须用 `defusedxml`**（内置 jats 提取器可参考）。
 - FullText 会记录 `extractor` / `extracted_from` 溯源字段。
 

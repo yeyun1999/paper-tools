@@ -118,7 +118,7 @@ server = "biorxiv"                  # biorxiv | medrxiv
 | `plugins.openalex.api_key` | Bearer 认证，限速 5 → 10 req/s |
 | `plugins.semantic_scholar.api_key` | `x-api-key` 请求头，限速不变 |
 
-其余内置插件（europepmc、crossref、pmc_oa、http_direct、jats、pypdf）只读 `general.mailto`；
+其余内置插件（europepmc、crossref、pmc_oa、http_direct、jats、pdf-inspector）只读 `general.mailto`；
 第三方插件按 `ctx.config.plugin_config("<名字>")` 读自己的命名空间。
 
 ## 3. 环境变量

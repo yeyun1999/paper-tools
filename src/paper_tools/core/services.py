@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import re
@@ -31,6 +32,7 @@ from paper_tools.core.models import (
     Artifact,
     ArtifactFormat,
     DownloadedFullText,
+    ExtractedFormat,
     ExtractedFullText,
     FullText,
     FullTextCandidate,
@@ -56,13 +58,21 @@ logger = logging.getLogger(__name__)
 
 _FILEMAP_TTL = 30 * 86400
 _TRUSTED_LOCATORS = {"europepmc", "pmc_oa"}
-_PREFERRED_EXTRACTORS = {"xml": "jats", "pdf": "pypdf"}
+_PREFERRED_EXTRACTORS = {"xml": "jats", "pdf": "pdf-inspector"}
+_EXTRACTED_FORMATS: frozenset[str] = frozenset({"text", "markdown"})
 _OUTPUT_EXTENSIONS: dict[str, ArtifactFormat] = {
     ".pdf": "pdf",
     ".xml": "xml",
     ".txt": "text",
+    ".md": "markdown",
 }
-_FORMAT_EXTENSIONS: dict[ArtifactFormat, str] = {"pdf": ".pdf", "xml": ".xml", "text": ".txt"}
+_FORMAT_EXTENSIONS: dict[ArtifactFormat, str] = {
+    "pdf": ".pdf",
+    "xml": ".xml",
+    "text": ".txt",
+    "markdown": ".md",
+}
+_EXTRACTED_EXTENSIONS: dict[ExtractedFormat, str] = {"text": "txt", "markdown": "md"}
 _ID_OUTPUT_PRIORITY = ("doi", "pmid", "pmcid", "openalex", "s2", "arxiv", "url")
 _WINDOWS_RESERVED_NAMES = {
     "CON",
@@ -459,6 +469,16 @@ class MetadataService:
         return current, warnings
 
 
+def _run_extractor(
+    extractor: Extractor, data: bytes, source_format: str, output_format: str
+) -> str:
+    """Call an extractor, passing ``output_format`` only to plugins that accept it."""
+    kwargs: dict[str, str] = {"source_format": source_format}
+    if "output_format" in inspect.signature(extractor.extract).parameters:
+        kwargs["output_format"] = output_format
+    return extractor.extract(data, **kwargs)
+
+
 class FetchService:
     """Full-text pipeline: locate -> rank -> download -> validate -> extract -> store."""
 
@@ -552,8 +572,9 @@ class FetchService:
         """Retrieve, validate, optionally extract, and store a paper's full text.
 
         Ranked candidates are tried until one succeeds. ``text`` output can be
-        extracted from PDF, XML, or text artifacts; other formats require an
-        exact format match. Reusable results may be served from cache.
+        extracted from PDF, XML, or text artifacts; ``markdown`` output from PDF
+        or XML. Other formats require an exact format match. Reusable results
+        may be served from cache.
 
         Args:
             identifier: Paper identifier accepted by ``parse_identifier``.
@@ -581,7 +602,9 @@ class FetchService:
             )
 
         attempts: list[str] = []
-        use_cache = downloader is None and not (artifact_format == "text" and extractor is not None)
+        use_cache = downloader is None and not (
+            artifact_format in _EXTRACTED_FORMATS and extractor is not None
+        )
         for candidate in self._rank(candidates, artifact_format):
             if not self._format_compatible(candidate, artifact_format):
                 continue
@@ -645,6 +668,10 @@ class FetchService:
             fmt = _OUTPUT_EXTENSIONS.get(output.suffix.lower())
         if fmt is None:
             fmt = _OUTPUT_EXTENSIONS.get(Path(parsed.path).suffix.lower())
+        if fmt == "markdown":
+            raise UsageError(
+                "markdown is an extracted format; use fetch --format markdown or extract."
+            )
         if output is None:
             if fmt is None:
                 raise UsageError(
@@ -696,13 +723,15 @@ class FetchService:
         *,
         output: Path | None = None,
         extractor: str | None = None,
+        fmt: ExtractedFormat = "markdown",
     ) -> tuple[ExtractedFullText, list[str]]:
-        """Extract UTF-8 text from a local PDF or JATS XML file.
+        """Extract a UTF-8 body from a local PDF or JATS XML file.
 
         Args:
             source: Existing ``.pdf`` or ``.xml`` input file.
-            output: Destination text file; defaults to ``source`` with a ``.txt`` suffix.
+            output: Destination file; defaults to ``source`` with the format's suffix.
             extractor: Force one extractor plugin instead of the preferred extractor.
+            fmt: Requested body format, ``markdown`` (default) or ``text``.
 
         Returns:
             The extraction record and non-fatal warning messages.
@@ -719,7 +748,9 @@ class FetchService:
             raise UsageError(
                 f"Unsupported input extension {source.suffix!r}; expected .pdf or .xml."
             )
-        output_path, _ = self._resolve_output("text", output or source.with_suffix(".txt"))
+        output_path, _ = self._resolve_output(
+            fmt, output or source.with_suffix(_FORMAT_EXTENSIONS[fmt])
+        )
         output_path = cast(Path, output_path)
         artifact = Artifact(
             format=cast(ArtifactFormat, source_format),
@@ -729,14 +760,15 @@ class FetchService:
         )
         self._validate(artifact)
         warnings: list[str] = []
-        data, ext, extractor_name, extracted_from = self._extract_text(
-            artifact, extractor, warnings
+        data, ext, extractor_name, extracted_from = self._extract_body(
+            artifact, extractor, warnings, fmt
         )
         digest = self._store_output(data, ext, output_path)
         return (
             ExtractedFullText(
                 source_path=source,
                 source_format=extracted_from,
+                format=fmt,
                 path=output_path,
                 sha256=digest,
                 extractor=extractor_name,
@@ -786,7 +818,7 @@ class FetchService:
         inferred_format = _OUTPUT_EXTENSIONS.get(suffix)
         if suffix and inferred_format is None:
             raise UsageError(
-                f"Unsupported output extension {suffix!r}; expected .pdf, .xml, or .txt."
+                f"Unsupported output extension {suffix!r}; expected .pdf, .xml, .txt, or .md."
             )
         artifact_format = fmt or inferred_format or default_fmt
         if inferred_format is not None and inferred_format != artifact_format:
@@ -890,9 +922,9 @@ class FetchService:
     ) -> list[FullTextCandidate]:
         """Sort candidates by format fit, locator trust, and license availability.
 
-        For text output, XML ranks before text and PDF. Trusted locators rank
-        ahead of Unpaywall and other sources; candidates with a known license
-        rank ahead of those without one. Original order breaks ties.
+        For text or Markdown output, XML ranks before text and PDF. Trusted
+        locators rank ahead of Unpaywall and other sources; candidates with a
+        known license rank ahead of those without one. Original order breaks ties.
 
         Args:
             candidates: Candidates to rank.
@@ -911,7 +943,7 @@ class FetchService:
             Returns:
                 A tuple where lower values indicate higher preference.
             """
-            if fmt == "text":
+            if fmt in _EXTRACTED_FORMATS:
                 format_score = {"xml": 0, "text": 1, "pdf": 2}.get(c.format, 3)
             else:
                 format_score = 0 if c.format == fmt else 1
@@ -931,13 +963,16 @@ class FetchService:
             fmt: Requested output format.
 
         Returns:
-            ``True`` for exact matches, or for PDF, XML, and text candidates
-            when text output is requested. Landing pages are never compatible.
+            ``True`` for exact matches, for PDF, XML, and text candidates when
+            text output is requested, and for PDF and XML candidates when
+            Markdown output is requested. Landing pages are never compatible.
         """
         if candidate.format == "landing":
             return False
         if fmt == "text":
             return candidate.format in {"pdf", "xml", "text"}
+        if fmt == "markdown":
+            return candidate.format in {"pdf", "xml"}
         return candidate.format == fmt
 
     def _matching_downloaders(self, candidate: FullTextCandidate) -> list[Downloader]:
@@ -1113,21 +1148,24 @@ class FetchService:
         preferred = _PREFERRED_EXTRACTORS.get(source_format)
         return sorted(available, key=lambda e: e.meta.name != preferred)[0]
 
-    def _extract_text(
+    def _extract_body(
         self,
         artifact: Artifact,
         extractor_name: str | None,
         warnings: list[str],
+        output_format: ExtractedFormat,
     ) -> tuple[bytes, str, str, Literal["pdf", "xml"]]:
-        """Extract non-empty text and encode it as UTF-8.
+        """Extract non-empty body content and encode it as UTF-8.
 
         Args:
             artifact: Validated PDF or XML artifact.
             extractor_name: Optional extractor plugin name.
             warnings: Mutable list for quality warnings, including PDF extraction caveats.
+            output_format: Requested body format, ``text`` or ``markdown``.
 
         Returns:
-            UTF-8 bytes, ``txt`` extension, extractor name, and source format.
+            UTF-8 bytes, the output extension without a dot, extractor name, and
+            source format.
 
         Raises:
             UsageError: If the requested extractor is unavailable or incompatible.
@@ -1135,14 +1173,14 @@ class FetchService:
             UpstreamError: If the extractor produces empty text.
         """
         extractor = self._pick_extractor(artifact.format, extractor_name)
-        text = extractor.extract(artifact.content, source_format=artifact.format)
+        text = _run_extractor(extractor, artifact.content, artifact.format, output_format)
         if not text.strip():
             raise UpstreamError("Extractor produced empty text", url=artifact.source_url)
-        if extractor.meta.name == "pypdf":
-            warnings.append("text extracted from PDF by pypdf; quality may be limited")
+        if extractor.meta.name == "pdf-inspector":
+            warnings.append("text extracted from PDF by pdf-inspector; quality may be limited")
         return (
             text.encode("utf-8"),
-            "txt",
+            _EXTRACTED_EXTENSIONS[output_format],
             extractor.meta.name,
             cast(Literal["pdf", "xml"], artifact.format),
         )
@@ -1189,9 +1227,9 @@ class FetchService:
             ext = mapping.get("ext", artifact.format)
             extractor_used = mapping.get("extractor")
             extracted_from = mapping.get("extracted_from")
-        elif fmt == "text" and artifact.format in {"pdf", "xml"}:
-            data, ext, extractor_used, extracted_from = self._extract_text(
-                artifact, extractor_name, warnings
+        elif fmt in _EXTRACTED_FORMATS and artifact.format in {"pdf", "xml"}:
+            data, ext, extractor_used, extracted_from = self._extract_body(
+                artifact, extractor_name, warnings, cast(ExtractedFormat, fmt)
             )
         else:
             data = artifact.content

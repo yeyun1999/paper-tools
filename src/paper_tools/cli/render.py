@@ -181,7 +181,7 @@ def render_downloaded_fulltext(result: DownloadedFullText) -> None:
 
 
 def render_extracted_fulltext(result: ExtractedFullText) -> None:
-    console.print(f"[green]OK[/green] text -> {result.path}")
+    console.print(f"[green]OK[/green] {result.format} -> {result.path}")
     console.print(f"  source: {result.source_path} ({result.source_format})")
     console.print(f"  extractor: {result.extractor}")
 

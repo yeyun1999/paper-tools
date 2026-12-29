@@ -129,7 +129,7 @@ def test_fetch_text_live(live_services: Services, tmp_path: Path) -> None:
     result, _ = live_services.fetch.fetch(f"pmcid:{pmcid}", fmt="text", output=tmp_path / "out.txt")
     text = result.path.read_text(encoding="utf-8")
     assert len(text) > 500
-    assert result.extractor in {"jats", "pypdf"}
+    assert result.extractor in {"jats", "pdf-inspector"}
 
 
 def test_unpaywall_enrich_live(live_services: Services) -> None:

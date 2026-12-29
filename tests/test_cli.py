@@ -394,7 +394,7 @@ def test_extract_json(cli: CliRunner, tmp_path: Path) -> None:
     source.write_bytes(b"<article><body><p>Hello CRISPR</p></body></article>")
     result = cli.invoke(
         app,
-        ["extract", str(source), "--output", str(output), "--json"],
+        ["extract", str(source), "--format", "text", "--output", str(output), "--json"],
     )
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
@@ -411,8 +411,18 @@ def test_extract_default_output(cli: CliRunner, tmp_path: Path) -> None:
     source.write_bytes(b"<article><body><p>Hello CRISPR</p></body></article>")
     result = cli.invoke(app, ["extract", str(source), "--json"])
     assert result.exit_code == 0
-    assert Path(json.loads(result.stdout)["data"]["path"]) == source.with_suffix(".txt")
-    assert source.with_suffix(".txt").exists()
+    data = json.loads(result.stdout)["data"]
+    assert data["format"] == "markdown"
+    assert Path(data["path"]) == source.with_suffix(".md")
+    assert source.with_suffix(".md").exists()
+
+
+def test_extract_rejects_unknown_format(cli: CliRunner, tmp_path: Path) -> None:
+    source = tmp_path / "paper.xml"
+    source.write_bytes(b"<article><body><p>Hello CRISPR</p></body></article>")
+    result = cli.invoke(app, ["extract", str(source), "--format", "pdf", "--json"])
+    assert result.exit_code == 2
+    assert json.loads(result.stdout)["error"]["code"] == "USAGE"
 
 
 def test_extract_errors(cli: CliRunner, tmp_path: Path) -> None:
@@ -576,7 +586,7 @@ def test_help_lists_available_plugins_and_descriptions() -> None:
     for command, description in (
         ("locate", "Filter candidates"),
         ("download", "Output filename"),
-        ("extract", "Output text filename"),
+        ("extract", "Output filename"),
     ):
         help_result = runner.invoke(app, [command, "--help"])
         assert help_result.exit_code == 0
@@ -590,7 +600,7 @@ def test_help_lists_available_plugins_and_descriptions() -> None:
     assert "europepmc" not in download_help
     assert "pmc_oa" not in download_help
     extract_help = runner.invoke(app, ["extract", "--help"]).stdout
-    for name in ("jats", "pypdf"):
+    for name in ("jats", "pdf-inspector"):
         assert name in extract_help
     root = runner.invoke(app, ["--help"])
     assert "Show the version and exit" in root.stdout

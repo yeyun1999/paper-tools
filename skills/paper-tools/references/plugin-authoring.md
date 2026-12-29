@@ -8,7 +8,7 @@
 | MetadataProvider | 按标识符补全 `Paper` | `paper_tools.metadata` |
 | Locator | 将文献元数据解析为 `FullTextCandidate` | `paper_tools.locators` |
 | Downloader | 将候选 URL 下载为 `Artifact` | `paper_tools.downloaders` |
-| Extractor | PDF/JATS XML → 非空 text | `paper_tools.extractors` |
+| Extractor | PDF/JATS XML → 非空 text 或 markdown | `paper_tools.extractors` |
 
 ## 注册
 
@@ -70,7 +70,7 @@ class MyDownloader:
 
 ## Extractor
 
-实现 `extract(data, *, source_format) -> str`，返回非空文本。不可解析或空文本抛 `UpstreamError`。不可信 XML 必须使用 `defusedxml`。
+实现 `extract(data, *, source_format, output_format="text") -> str`，返回非空正文。`output_format` 是可选关键字（`text` / `markdown`）：服务层只在插件声明该参数时传入，未声明的插件继续按纯文本工作。不可解析或空文本抛 `UpstreamError`。不可信 XML 必须使用 `defusedxml`。
 
 ## 验证
 

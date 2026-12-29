@@ -643,10 +643,18 @@ def test_extract_xml_default_output(services: Services, tmp_path: Path) -> None:
     assert warnings == []
     assert result.source_path == source
     assert result.source_format == "xml"
-    assert result.format == "text"
+    assert result.format == "markdown"
     assert result.extractor == "fake_ext"
-    assert result.path == source.with_suffix(".txt")
+    assert result.path == source.with_suffix(".md")
     assert result.path.read_text(encoding="utf-8").startswith("EXTRACTED[xml]")
+
+
+def test_extract_xml_text_output(services: Services, tmp_path: Path) -> None:
+    source = tmp_path / "paper.xml"
+    source.write_bytes(XML_BYTES)
+    result, _ = services.fetch.extract(source, fmt="text")
+    assert result.format == "text"
+    assert result.path == source.with_suffix(".txt")
 
 
 def test_extract_pdf_with_forced_extractor(services: Services, tmp_path: Path) -> None:
@@ -655,7 +663,7 @@ def test_extract_pdf_with_forced_extractor(services: Services, tmp_path: Path) -
     source.write_bytes(PDF_BYTES)
     result, _ = services.fetch.extract(source, output=output, extractor="fake_ext")
     assert result.source_format == "pdf"
-    assert result.path == output.with_suffix(".txt")
+    assert result.path == output.with_suffix(".md")
     assert result.path.read_text(encoding="utf-8").startswith("EXTRACTED[pdf]")
 
 

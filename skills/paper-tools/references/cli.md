@@ -31,7 +31,7 @@ paper-tools-cli <command> --help
 | `get ID...` | 按标识符补全元数据 | `--source`、`--fields` |
 | `locate ID` | 定位全文候选，不下载 | `--format`、`--locator` |
 | `download URL` | 下载并校验一个全文直链 | `--format`、`--output`、`--downloader` |
-| `extract FILE` | 本地 PDF/JATS XML → text | `--output`、`--extractor` |
+| `extract FILE` | 本地 PDF/JATS XML → markdown（默认）或 text | `--format`、`--output`、`--extractor` |
 | `fetch ID` | 一键定位 → 下载 → 可选提取 | `--format`、`--output`、`--locator`、`--downloader`、`--extractor` |
 | `sources` | 列出五类插件及加载警告 | `--json` |
 | `config get/set/list/path` | 管理配置 | 点分键；`set` 值为 TOML literal 或字符串 |
@@ -90,17 +90,19 @@ paper-tools-cli get pmid:38308006 doi:10.1038/s41586-020-2649-2 --fields title,i
 ```bash
 # 一键获取
 paper-tools-cli fetch pmcid:PMC13434336 --format pdf --output papers/paper.pdf --json
-paper-tools-cli fetch doi:10.1093/nar/gkag769 --format text --output papers/paper.txt --json
+paper-tools-cli fetch doi:10.1093/nar/gkag769 --format markdown --output papers/paper.md --json
 
 # 分阶段
 paper-tools-cli locate pmcid:PMC13434336 --format xml --json
 paper-tools-cli download "$FULLTEXT_URL" --format xml --output papers/paper.xml --json
-paper-tools-cli extract papers/paper.xml --output papers/paper.txt --json
+paper-tools-cli extract papers/paper.xml --output papers/paper.md --json
+paper-tools-cli extract papers/paper.pdf --format text --output papers/paper.txt --json
 ```
 
 - `fetch` 每次只处理一个 ID。
-- `locate --format text` 接受 PDF/XML/text 来源；未指定格式时保留 landing 候选。
-- `download` 未指定格式时依次按 `--output` 扩展名、URL 路径推断；显式无扩展名输出默认 PDF。
+- `locate --format text` 接受 PDF/XML/text 来源，`--format markdown` 接受 PDF/XML 来源；未指定格式时保留 landing 候选。
+- `download` 未指定格式时依次按 `--output` 扩展名、URL 路径推断；显式无扩展名输出默认 PDF；markdown 是提取产物，`download` 不支持。
+- `extract` 默认输出 markdown（`.md`），`--format text` 输出纯文本（`.txt`）；输出扩展名必须与格式一致。
 - `fetch` 默认使用安全化文章标题；重名时追加 DOI、PMID、PMCID 等 ID。
 - 内置下载器只有 `http_direct`；第三方下载器可通过 entry points 接入。
 

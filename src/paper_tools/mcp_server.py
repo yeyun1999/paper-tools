@@ -1,7 +1,7 @@
 """MCP server (stdio) exposing the CLI services to AI assistants.
 
 Tools return the same JSON envelopes as ``paper-tools --json``
-(schema_version 1.3), so agents can share one contract across the shell and
+(schema_version 1.4), so agents can share one contract across the shell and
 MCP channels.
 """
 
@@ -25,11 +25,11 @@ Literature search and open-access full-text retrieval for biomedical research.
 
 Typical flow: search_papers -> get_paper_metadata (full metadata) ->
 locate_fulltext_link (inspect OA candidates) -> fetch_fulltext (pdf / xml /
-text, text by default). fetch_fulltext can also return a character slice of the
-body text (include_text + max_chars + start) so the file never has to be read
-separately. Only official APIs and open-access copies are used; closed-access
-papers return an error envelope with code FULLTEXT_UNAVAILABLE and a publisher
-link instead of full text.
+text / markdown, markdown by default). fetch_fulltext can also return a
+character slice of the body (include_text + max_chars + start) so the file
+never has to be read separately. Only official APIs and open-access copies are
+used; closed-access papers return an error envelope with code
+FULLTEXT_UNAVAILABLE and a publisher link instead of full text.
 
 Every tool returns a JSON object: on success {schema_version, command, data,
 warnings}; on failure {schema_version, error: {code, message, details}}.
@@ -39,8 +39,8 @@ CONFIG (missing configuration, e.g. plugins.unpaywall.email).
 """
 
 _TEXT_FORMATS_ONLY = (
-    "include_text needs a text or xml file; re-run with format='text' for extracted "
-    "plain text (or format='xml' for the JATS source)."
+    "include_text needs a text, markdown, or xml file; re-run with format='markdown' or "
+    "format='text' for the extracted body (or format='xml' for the JATS source)."
 )
 
 
@@ -233,7 +233,8 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             str | None,
             Field(
                 description=(
-                    "Filter candidates to pdf or xml; text includes pdf/xml/text sources. "
+                    "Filter candidates to pdf or xml; text includes pdf/xml/text sources, "
+                    "markdown includes pdf/xml sources. "
                     "If omitted, show all formats including landing pages."
                 )
             ),
@@ -248,8 +249,10 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
         ),
     ) -> dict[str, Any]:
         try:
-            if format is not None and format not in ("pdf", "xml", "text"):
-                raise UsageError(f"Invalid format {format!r}; expected pdf, xml, or text.")
+            if format is not None and format not in ("pdf", "xml", "text", "markdown"):
+                raise UsageError(
+                    f"Invalid format {format!r}; expected pdf, xml, text, or markdown."
+                )
             artifact_format = cast(ArtifactFormat, format) if format is not None else None
             locator_names = (
                 [name.strip() for name in locator.split(",") if name.strip()] if locator else None
@@ -266,11 +269,11 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
 
     @server.tool(
         description=(
-            "Retrieve open-access full text (pdf|xml|text) for one paper. "
+            "Retrieve open-access full text (pdf|xml|text|markdown) for one paper. "
             "Returns a FullText envelope with the local file path, sha256, and "
             "provenance. Without format and a recognizable output extension it "
-            "defaults to text. With include_text=true it also returns a character "
-            "slice of the stored body text (text or xml files only). "
+            "defaults to markdown. With include_text=true it also returns a character "
+            "slice of the stored body (text, markdown, or xml files only). "
             "Closed-access papers return a FULLTEXT_UNAVAILABLE error "
             "envelope with the publisher link; never bypass paywalls."
         )
@@ -281,8 +284,9 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             str | None,
             Field(
                 description=(
-                    "Output format: pdf | xml | text (download + extract). If omitted, infer "
-                    "from the output extension; default to text when no extension is present."
+                    "Output format: pdf | xml | text | markdown (markdown and text download + "
+                    "extract). If omitted, infer from the output extension; default to markdown "
+                    "when no extension is present."
                 )
             ),
         ] = None,
@@ -290,8 +294,8 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             default=None,
             description=(
                 f"Output filename (default: {default_output}). A duplicate default title gets "
-                "an ID suffix. Extensions .pdf/.xml/.txt infer format when omitted; a missing "
-                "extension is appended."
+                "an ID suffix. Extensions .pdf/.xml/.txt/.md infer format when omitted; a "
+                "missing extension is appended."
             ),
         ),
         locator: str | None = Field(
@@ -309,14 +313,14 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
         extractor: str | None = Field(
             default=None,
             description=(
-                f"Force an extractor plugin for format='text'. "
+                f"Force an extractor plugin for format='markdown' or format='text'. "
                 f"Available: {_available('extractor')}."
             ),
         ),
         include_text: bool = Field(
             default=default_include_text,
             description=(
-                "Also return the body text of the stored file (text or xml only; a PDF "
+                "Also return the body of the stored file (text, markdown, or xml only; a PDF "
                 "result is a USAGE error). Adds data.text plus data.text_length (total "
                 "characters), data.text_returned_length, and data.text_range "
                 f"{{start, end}} (end exclusive). Default: {default_include_text} "
@@ -345,8 +349,10 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
         ] = 0,
     ) -> dict[str, Any]:
         try:
-            if format is not None and format not in ("pdf", "xml", "text"):
-                raise UsageError(f"Invalid format {format!r}; expected pdf, xml, or text.")
+            if format is not None and format not in ("pdf", "xml", "text", "markdown"):
+                raise UsageError(
+                    f"Invalid format {format!r}; expected pdf, xml, text, or markdown."
+                )
             if include_text and format == "pdf":
                 raise UsageError(_TEXT_FORMATS_ONLY)
             artifact_format = cast(ArtifactFormat, format) if format is not None else None
@@ -362,7 +368,7 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
                 locators=locator_names,
                 downloader=downloader,
                 extractor=extractor,
-                default_fmt="text",
+                default_fmt="markdown",
             )
             if include_text and result.format == "pdf":
                 raise UsageError(_TEXT_FORMATS_ONLY)

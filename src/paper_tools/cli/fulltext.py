@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from paper_tools.cli import context, render
 from paper_tools.core.config import FetchConfig, load_config
 from paper_tools.core.errors import ConfigError, PaperToolsError, UsageError
-from paper_tools.core.models import ArtifactFormat
+from paper_tools.core.models import ArtifactFormat, ExtractedFormat
 from paper_tools.core.plugins import available_names
 from paper_tools.core.services import Services
 
@@ -33,14 +33,25 @@ DOWNLOADER_HELP = (
 EXTRACTOR_HELP = (
     f"Force an extractor plugin. Available: {', '.join(available_names('extractor')) or '(none)'}."
 )
+EXTRACT_FORMAT_HELP = "Extracted body format: markdown (default) | text."
+EXTRACT_OUTPUT_HELP = (
+    "Output filename (default: input filename with .md for markdown, .txt for text). "
+    "A missing extension is appended; other extensions are rejected."
+)
 
 _Result = TypeVar("_Result", bound=BaseModel)
 
 
 def parse_format(value: str | None) -> ArtifactFormat | None:
-    if value is not None and value not in ("pdf", "xml", "text"):
-        raise UsageError(f"Invalid --format {value!r}; expected pdf, xml, or text.")
+    if value is not None and value not in ("pdf", "xml", "text", "markdown"):
+        raise UsageError(f"Invalid --format {value!r}; expected pdf, xml, text, or markdown.")
     return cast(ArtifactFormat, value) if value is not None else None
+
+
+def parse_extracted_format(value: str) -> ExtractedFormat:
+    if value not in ("text", "markdown"):
+        raise UsageError(f"Invalid --format {value!r}; expected text or markdown.")
+    return cast(ExtractedFormat, value)
 
 
 def parse_locators(values: list[str] | None) -> list[str] | None:
@@ -90,7 +101,8 @@ def register(app: typer.Typer) -> None:
             typer.Option(
                 "--format",
                 help=(
-                    "Filter candidates to pdf or xml; text includes pdf/xml/text sources. "
+                    "Filter candidates to pdf or xml; text includes pdf/xml/text sources, "
+                    "markdown includes pdf/xml sources. "
                     "If omitted, show all formats including landing pages."
                 ),
             ),
@@ -124,7 +136,8 @@ def register(app: typer.Typer) -> None:
                 help=(
                     "Downloaded format: pdf | xml | text. If omitted, infer from the "
                     "--output extension, then the URL path; an extensionless --output "
-                    "defaults to pdf when the URL has no recognized extension."
+                    "defaults to pdf when the URL has no recognized extension. "
+                    "markdown is extracted, so use fetch or extract instead."
                 ),
             ),
         ] = None,
@@ -158,27 +171,30 @@ def register(app: typer.Typer) -> None:
         ctx: typer.Context,
         source: Annotated[
             Path,
-            typer.Argument(help="Local PDF or JATS XML file to extract text from."),
+            typer.Argument(help="Local PDF or JATS XML file to extract from."),
         ],
+        fmt: Annotated[
+            str,
+            typer.Option("--format", help=EXTRACT_FORMAT_HELP, show_default=False),
+        ] = "markdown",
         output: Annotated[
             Path | None,
-            typer.Option(
-                "--output",
-                help=(
-                    "Output text filename (default: input filename with .txt). "
-                    "A missing extension is appended; other extensions are rejected."
-                ),
-            ),
+            typer.Option("--output", help=EXTRACT_OUTPUT_HELP),
         ] = None,
         extractor: Annotated[
             str | None,
             typer.Option("--extractor", help=EXTRACTOR_HELP),
         ] = None,
     ) -> None:
-        """Extract plain text from a local PDF or JATS XML file."""
+        """Extract Markdown (default) or plain text from a local PDF or JATS XML file."""
         _run(
             ctx,
             "extract",
-            lambda services: services.fetch.extract(source, output=output, extractor=extractor),
+            lambda services: services.fetch.extract(
+                source,
+                output=output,
+                extractor=extractor,
+                fmt=parse_extracted_format(fmt),
+            ),
             render.render_extracted_fulltext,
         )

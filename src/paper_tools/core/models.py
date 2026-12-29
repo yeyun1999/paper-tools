@@ -1,4 +1,4 @@
-"""Core domain models. Fields are the JSON contract (schema_version 1.2)."""
+"""Core domain models. Fields are the JSON contract (schema_version 1.4)."""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ from paper_tools.core.errors import UsageError
 
 IdentifierKind = Literal["doi", "pmid", "pmcid", "openalex", "s2", "arxiv", "url"]
 OAStatus = Literal["gold", "green", "hybrid", "bronze", "closed", "unknown"]
-ArtifactFormat = Literal["pdf", "xml", "text"]
+ArtifactFormat = Literal["pdf", "xml", "text", "markdown"]
+ExtractedFormat = Literal["text", "markdown"]
 CandidateFormat = Literal["pdf", "xml", "text", "landing"]
 
 # JSON contract version. Bump on any field change (snapshot gate + CHANGELOG).
-SCHEMA_VERSION = "1.3"
+SCHEMA_VERSION = "1.4"
 
 _DOI_URL_PREFIXES = (
     "https://doi.org/",
@@ -197,7 +198,7 @@ class DownloadedFullText(BaseModel):
 class ExtractedFullText(BaseModel):
     source_path: Path
     source_format: Literal["pdf", "xml"]
-    format: Literal["text"] = "text"
+    format: ExtractedFormat
     path: Path
     sha256: str
     extractor: str

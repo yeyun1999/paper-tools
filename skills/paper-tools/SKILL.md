@@ -23,7 +23,7 @@ description: 使用 paper-tools CLI 或 MCP 检索生物医学文献、补全元
 3. 需要摘要、作者、OA 状态或出版类型时，对选中文献执行 `get`，或在 `search` 中使用 `--enrich`。
 4. 只需全文链接时执行 `locate`；检查候选的 `format`、`locator` 和 `downloaders`。
 5. 下载候选 URL，或直接执行 `fetch` 获取最终文件。
-6. 需要纯文本时，对 PDF/JATS XML 执行 `extract`，或使用 `fetch --format text`。
+6. 需要正文时，对 PDF/JATS XML 执行 `extract`（默认输出 Markdown，`--format text` 取纯文本），或使用 `fetch --format markdown|text`；PDF 由 `pdf-inspector` 提取，JATS XML 由 `jats` 提取。
 
 ## 关键规则
 

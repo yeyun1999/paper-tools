@@ -75,7 +75,7 @@
 - [x] `plugins/http_direct.py`：通用 Downloader（魔数/体积/XML 校验由 FetchService 统一执行），落盘、sha256
 - [x] `plugins/pmc_oa.py`：Locator（PMC ID Converter + AWS Article Datasets）；实际下载统一由 `http_direct` 完成
 - [x] `plugins/europepmc.py` 增加 Locator：fullTextXML（实际下载统一由 `http_direct` 完成）
-- [x] `plugins/jats.py`：Extractor（XML→纯文本，内置）；`plugins/pypdf_extractor.py`：Extractor（PDF→纯文本，后改为默认依赖）
+- [x] `plugins/jats.py`：Extractor（XML→纯文本，内置）；`plugins/pdf_inspector_extractor.py`：Extractor（PDF→Markdown 文本，默认依赖）
 - [x] FetchService 编排落地：去重（URL+格式）、排序（格式>可信度>license）、supports() 路由、降级、landing 兜底、提取阶段
 - [x] CLI `fetch`：--format/--output/--locator/--downloader/--extractor、默认使用安全化文章标题（重名追加 ID）、按扩展名推断格式（初版支持批量 NDJSON，现改为单篇输入）
 - [x] 文件缓存与提取文本缓存命中路径；respx 回放 + live 冒烟
@@ -156,7 +156,7 @@ uv build                     # 本地构建；发布由 v<semver> tag 触发 Git
 | 上游 API 变更/限流收紧 | 检索/下载失败 | 回放测试隔离日常开发；退避重试；api_key/mailto 配置化；live 冒烟定期跑 |
 | S2 无 key 共享限额低 | 批量场景易 429 | 默认 1 req/s + 缓存强化；文档引导申请 key |
 | 补全链放大请求量 | --enrich 批量时触发限流 | 按 host 限流统一约束；provider HTTP 缓存 7d；优先级链提前终止 |
-| PDF 文本提取质量差 | AI 阅读体验 | 优先 XML；pypdf 结果标注 extractor；GROBID 以 Extractor 插件进 backlog |
+| PDF 文本提取质量差 | AI 阅读体验 | 优先 XML；PDF 结果标注 extractor；GROBID 以 Extractor 插件进 backlog |
 | 插件接口演进破坏第三方 | 生态受损 | 五角色接口保持最小；语义化版本；变更走 CHANGELOG |
 | Windows 路径/编码问题 | 本地开发受阻 | pathlib 全程、显式 UTF-8、CI 加 windows-latest 冒烟 |
 

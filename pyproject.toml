@@ -38,8 +38,8 @@ dependencies = [
     "platformdirs>=4.2",
     "tomli-w>=1.0",
     "defusedxml>=0.7.1",
-    "pypdf>=4.2",
     "mcp>=2.0",
+    "pdf-inspector>=1.27",
 ]
 
 [project.scripts]
@@ -72,7 +72,7 @@ http_direct = "paper_tools.plugins.http_direct:HttpDirectDownloader"
 
 [project.entry-points."paper_tools.extractors"]
 jats = "paper_tools.plugins.jats:JatsExtractor"
-pypdf = "paper_tools.plugins.pypdf_extractor:PypdfExtractor"
+pdf-inspector = "paper_tools.plugins.pdf_inspector_extractor:PdfInspectorExtractor"
 
 [dependency-groups]
 dev = [

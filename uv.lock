@@ -722,9 +722,9 @@ dependencies = [
     { name = "diskcache" },
     { name = "httpx" },
     { name = "mcp" },
+    { name = "pdf-inspector" },
     { name = "platformdirs" },
     { name = "pydantic" },
-    { name = "pypdf" },
     { name = "rich" },
     { name = "tomli-w" },
     { name = "typer" },
@@ -745,9 +745,9 @@ requires-dist = [
     { name = "diskcache", specifier = ">=5.6" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "mcp", specifier = ">=2.0" },
+    { name = "pdf-inspector", specifier = ">=1.27" },
     { name = "platformdirs", specifier = ">=4.2" },
     { name = "pydantic", specifier = ">=2.7" },
-    { name = "pypdf", specifier = ">=4.2" },
     { name = "rich", specifier = ">=13.7" },
     { name = "tomli-w", specifier = ">=1.0" },
     { name = "typer", specifier = ">=0.12" },
@@ -769,6 +769,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/5a/82/42f767fc1c1143d6fd36efb827202a2d997a375e160a71eb2888a925aac1/pathspec-1.1.1.tar.gz", hash = "sha256:17db5ecd524104a120e173814c90367a96a98d07c45b2e10c2f3919fff91bf5a", size = 135180, upload-time = "2026-04-27T01:46:08.907Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f1/d9/7fb5aa316bc299258e68c73ba3bddbc499654a07f151cba08f6153988714/pathspec-1.1.1-py3-none-any.whl", hash = "sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189", size = 57328, upload-time = "2026-04-27T01:46:07.06Z" },
+]
+
+[[package]]
+name = "pdf-inspector"
+version = "1.27.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c8/3e/864bc35e706b9f0ed30d6b909b26fd5fbe7ad69c6ad58bb2a56f8afcd0bd/pdf_inspector-1.27.2.tar.gz", hash = "sha256:e3d37bb5f3abdf5734cdf58f871b69511e886ddcf5f0e7e74203feb3dd6ee844", size = 2144005, upload-time = "2026-12-03T08:13:10.594Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/39/13/a17b3853cb7e248fe998e9b9abeb1dd789a3ecc63b88caf90767944a30ec/pdf_inspector-1.27.2-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:07c731d5a257b50b072b32247e78e093f57412345484807f4664475ae374d42a", size = 6369851, upload-time = "2026-12-03T08:13:02.349Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/8d/52c480e72d44d4fe47aff38bd0158362337a03892516e8e3783821abdbe7/pdf_inspector-1.27.2-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:c4645a1cd711717004adec312be4ce3bd827634c9d46b861e8c75fbca3b3d3c3", size = 6075505, upload-time = "2026-12-03T08:13:04.057Z" },
+    { url = "https://files.pythonhosted.org/packages/30/27/f35fa55e0bb4c66a6a1fde91efc9fc2285c84bb583b8651ffe7dbe75b127/pdf_inspector-1.27.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e86c4e55a63608a2d94ffff3cc562eb03427b9415d34ff5afa8689362c1b1f8c", size = 6657562, upload-time = "2026-12-03T08:13:05.912Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/10/c63e0ecac32f0d1d92c70d0a6abae67d643d36c67ccb929852c32462589e/pdf_inspector-1.27.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2da8c47325399a83a386f66f33f1dc1a5a44b6c845e1cb6d1c863540005a1b81", size = 6921734, upload-time = "2026-12-03T08:13:07.475Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/29/646e7cee25752b74dbeb43f4236b0ac2fb367527b90044ad84f2c1becf2a/pdf_inspector-1.27.2-cp38-abi3-win_amd64.whl", hash = "sha256:b733695b320df12b24fcae9dce2617452e250c4d4a67d607116952aae0681453", size = 6202731, upload-time = "2026-12-03T08:13:09.113Z" },
 ]
 
 [[package]]
@@ -970,15 +983,6 @@ wheels = [
 [package.optional-dependencies]
 crypto = [
     { name = "cryptography" },
-]
-
-[[package]]
-name = "pypdf"
-version = "7.1.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/96/5f/f41984a8150ec37c6ee50fa6fa1868d065337b65ba510a155848b2ce0b62/pypdf-7.1.1.tar.gz", hash = "sha256:2eff4e2fc5fb22a6d6711e6f1166cdc9ab5765d90cd0d77dfea3f4aa91a27b1d", size = 7221452, upload-time = "2026-11-18T11:51:08.608Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5b/ef/11ed995bd10a1632f7fea3da38ae8d42bc3ccc5b9969fe04d8620c844408/pypdf-7.1.1-py3-none-any.whl", hash = "sha256:04c5680d4b4cfa04ab505b09393fc949860c34a4dad6565284d11a2f5c3ce8b1", size = 421026, upload-time = "2026-11-18T11:51:06.563Z" },
 ]
 
 [[package]]

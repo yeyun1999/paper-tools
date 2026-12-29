@@ -277,20 +277,20 @@ def test_fetch_fulltext_default_title(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     payload = _call(server, "fetch_fulltext", {"identifier": "doi:10.1000/fake1"})
-    assert Path(payload["data"]["path"]) == Path("CRISPR_base_editing_review.txt")
-    assert (tmp_path / "CRISPR_base_editing_review.txt").exists()
-    assert payload["data"]["format"] == "text"
+    assert Path(payload["data"]["path"]) == Path("CRISPR_base_editing_review.md")
+    assert (tmp_path / "CRISPR_base_editing_review.md").exists()
+    assert payload["data"]["format"] == "markdown"
     assert payload["data"]["extractor"] == "fake_ext"
 
 
-def test_fetch_fulltext_default_format_is_text_with_include_text(
+def test_fetch_fulltext_default_format_is_markdown_with_include_text(
     server: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
     data = _call(
         server, "fetch_fulltext", {"identifier": "doi:10.1000/fake1", "include_text": True}
     )["data"]
-    assert data["format"] == "text"
+    assert data["format"] == "markdown"
     assert data["text"].startswith("EXTRACTED[")
 
 

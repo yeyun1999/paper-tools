@@ -6,7 +6,7 @@
 
 ## 1. 定位与设计目标
 
-- **核心场景**：按关键词/字段检索文献元数据与摘要；按 DOI/PMID 等标识符获取开放获取（OA）全文（PDF / JATS XML / 纯文本）。
+- **核心场景**：按关键词/字段检索文献元数据与摘要；按 DOI/PMID 等标识符获取开放获取（OA）全文（PDF / JATS XML / 纯文本 / Markdown）。
 - **双用户**：
   - 研究者：Rich 表格、进度提示、可读的错误信息。
   - AI 助理：所有命令支持 `--json`，字段稳定、退出码明确、错误结构化；另内置 MCP 服务器（`paper-tools-cli mcp`）。
@@ -35,7 +35,7 @@
 ├──────────────────────────────────────────────────────────────┤
 │ 插件实现（内置，与第三方同构）                                 │
 │   pubmed  europepmc  crossref  openalex  semantic_scholar     │
-│   unpaywall  pmc_oa  http_direct  jats  pypdf                 │
+│   unpaywall  pmc_oa  http_direct  jats  pdf-inspector         │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -48,8 +48,8 @@ search ──► Paper 浅记录 ──enrich──► Paper 完整记录
 locate ID ──► 候选列表 ──► download URL ──► PDF/XML/text
                                                                │
                                                                ▼
-                                                         extract FILE ──► 纯文本
-fetch ID ──► locate → download →（text 时 extract）→ 最终文件（一键流程）
+                                                         extract FILE ──► Markdown/纯文本
+fetch ID ──► locate → download →（text/markdown 时 extract）→ 最终文件（一键流程）
 ```
 
 数据流（以 `fetch doi:10.1038/xxx --format pdf` 为例）：
@@ -58,7 +58,7 @@ fetch ID ──► locate → download →（text 时 extract）→ 最终文件
 2. `FetchService` 向所有 Locator 插件收集 `FullTextCandidate`（Unpaywall 定位 OA 链接、Europe PMC / PMC OA 直接给直链）。
 3. 候选按 URL+格式去重并合并 locator 来源列表，计算有序 downloaders 推荐列表；按格式与来源可信度排序后，依次尝试候选下载器并校验（PDF 魔数、XML 可解析）。
 4. 成功：写入输出目录与文件缓存，返回 `FullText` 结果；全部失败：返回出版商链接，退出码 4。
-5. 若 `--format text`：产物交给对应 Extractor（XML→JATS 解析，PDF→pypdf），输出纯文本并记录提取器溯源。
+5. 若 `--format text|markdown`：产物交给对应 Extractor（XML→JATS 解析，PDF→pdf-inspector），按目标格式输出纯文本或 Markdown 并记录提取器溯源。
 
 ## 3. 技术选型
 
@@ -72,7 +72,7 @@ fetch ID ──► locate → download →（text 时 extract）→ 最终文件
 | 缓存 | diskcache + 文件缓存 | 元数据/搜索结果 KV 缓存；PDF 按哈希落盘 |
 | XML 解析 | defusedxml | 上游 XML 不可信：禁实体展开/外部实体（防 XXE/billion laughs），兼容正常 JATS DOCTYPE |
 | 配置 | platformdirs + TOML | 跨平台用户配置目录，环境变量覆盖 |
-| 文本提取 | Extractor 插件：jats（内置）、pypdf（默认依赖） | 提取引擎与下载来源正交，可替换；GROBID 等重方案后续以插件接入 |
+| 文本提取 | Extractor 插件：jats（内置）、pdf-inspector（默认依赖） | 提取引擎与下载来源正交，可替换；GROBID 等重方案后续以插件接入 |
 | MCP | 官方 `mcp` SDK（默认依赖） | `paper-tools-cli mcp` 子命令，stdio 传输 |
 | 质量 | ruff（lint+format）、mypy、pytest + respx | respx 拦截 httpx 做录制回放测试 |
 
@@ -119,7 +119,7 @@ paper-tools/
 │   │   ├── pmc_oa.py           # Locator
 │   │   ├── http_direct.py      # Downloader（唯一内置）
 │   │   ├── jats.py             # Extractor（XML→text）
-│   │   └── pypdf_extractor.py  # Extractor（PDF→text）
+│   │   └── pdf_inspector_extractor.py  # Extractor（PDF→Markdown）
 │   └── py.typed
 ├── tests/
 │   ├── unit/                   # 模型、查询翻译、插件、配置、缓存、HTTP、合并策略
@@ -133,7 +133,7 @@ paper-tools/
 
 ## 5. 核心域模型
 
-所有模型为 pydantic v2，字段即 JSON 契约（`schema_version = "1.3"`；1.0 于 M5 冻结，1.1 新增 Paper.fulltext_links，1.2 将候选 locator 改为列表并新增 downloaders 推荐列表，1.3 新增文献计量/引用关系字段与默认输出投影）。示意：
+所有模型为 pydantic v2，字段即 JSON 契约（`schema_version = "1.4"`；1.0 于 M5 冻结，1.1 新增 Paper.fulltext_links，1.2 将候选 locator 改为列表并新增 downloaders 推荐列表，1.3 新增文献计量/引用关系字段与默认输出投影，1.4 新增 `markdown` 产物格式与 `ExtractedFullText.format`）。示意：
 
 ```python
 class Author(BaseModel):
@@ -267,7 +267,7 @@ class Query(BaseModel):
 | MetadataProvider | `paper_tools.metadata` | 按标识符补全元数据（含按 ID 取详情） | `id_kinds`：可接受的标识符类型 |
 | Locator | `paper_tools.locators` | 为 Paper 定位全文候选链接 | — |
 | Downloader | `paper_tools.downloaders` | 下载候选并校验产物 | `formats`：支持的产物格式 |
-| Extractor | `paper_tools.extractors` | PDF/XML → 纯文本 | `source_formats`：可处理的输入格式 |
+| Extractor | `paper_tools.extractors` | PDF/XML → 纯文本或 Markdown | `source_formats`：可处理的输入格式；可选关键字 `output_format`（`text` / `markdown`） |
 
 拆分原则：**按行为职责拆，不按数据格式拆**。文本与 PDF 的差异由格式校验器和 Extractor 阶段处理，下载接口不因格式分裂。内置下载统一由 `http_direct` 完成；Locator 仍只负责找链接，第三方如需特殊传输可注册自己的 Downloader。
 
@@ -300,7 +300,7 @@ http_direct = "paper_tools.plugins.http_direct:HttpDirectDownloader"
 
 [project.entry-points."paper_tools.extractors"]
 jats = "paper_tools.plugins.jats:JatsExtractor"
-pypdf = "paper_tools.plugins.pypdf_extractor:PypdfExtractor"
+pdf-inspector = "paper_tools.plugins.pdf_inspector_extractor:PdfInspectorExtractor"
 ```
 
 - `PluginRegistry` 启动时按 group 扫描 entry points，实例化并注入 `PluginContext(config, http, cache)`；同名插件允许第三方覆盖内置（打印 warning），便于替换实现。
@@ -359,7 +359,7 @@ class Extractor(Protocol):
 - **enrich 统一了"按 ID 取详情"与"补全浅记录"**：`get doi:...` 就是构造只含该标识符的 stub 走补全链；search 结果的补全是同一条链。补全来源不必是搜索引擎（Unpaywall 补 OA 状态/license）。
 - **Locator 只找不下**：产出的候选使用 `locator=[meta.name]`；FetchService 按 URL+格式合并多个 Locator 的来源列表，并按当前注册的 Downloader 计算有序 `downloaders` 推荐列表。`landing` 候选永不下载，仅兜底展示，其 downloaders 为空。
 - **Downloader 按候选路由而非按 Paper**：内置仅保留 `http_direct`，统一处理 Europe PMC、PMC S3 和其他 HTTP(S) 直链；第三方专用 Downloader 仍可通过 `supports()` 和候选的 `downloaders` 推荐顺序接入。显式 `--downloader` 可覆盖推荐顺序。
-- **Extractor 与下载正交**：`--format text` 时按产物格式选提取器（XML→jats，PDF→pypdf），可被第三方替换（GROBID、marker）；提取结果记录 `extractor` 与 `extracted_from` 溯源。
+- **Extractor 与下载正交**：`--format text|markdown` 时按产物格式选提取器（XML→jats，PDF→pdf-inspector），可被第三方替换（GROBID、marker）；提取结果记录 `extractor` 与 `extracted_from` 溯源。
 
 ### 7.3 内置插件清单
 
@@ -373,8 +373,8 @@ class Extractor(Protocol):
 | unpaywall | MetadataProvider + Locator | enrich 补书目元数据与 OA 字段；resolve 按 DOI 查 OA 副本，PMC 仓库位置经 pmh_id 解析为官方数据集 PDF/XML（需配置 email） |
 | pmc_oa | Locator | PMC ID Converter 选当前版本，读取 AWS Article Datasets 元数据定位 PDF/XML；实际下载由 http_direct 完成 |
 | http_direct | Downloader | 唯一内置下载器，统一处理 HTTP(S) 全文直链；魔数/体积/XML 校验由 FetchService 统一执行 |
-| jats | Extractor | JATS XML → 纯文本（内置，无额外依赖） |
-| pypdf | Extractor | PDF → 纯文本（默认依赖），质量有限需标注 |
+| jats | Extractor | JATS XML → 纯文本或 Markdown（内置，无额外依赖）；Markdown 保留标题层级、粗体/斜体/上下标/等宽、链接与图片（优先按 PMC `cloudpmc-path` / `image-cloudpmc-urn` 指令拼 NCBI CDN 绝对地址）、图注、列表、表格（无跨格输出管道表，含 colspan/rowspan 输出 HTML 表）、公式（tex-math 优先，仅 MathML 时转 LaTeX）、脚注与交叉引用锚点 |
+| pdf-inspector | Extractor | PDF → 纯文本或 Markdown（默认依赖），Markdown 保留标题/列表/表格结构 |
 
 bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机制的验证案例。
 
@@ -403,18 +403,18 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 |---|---|---|
 | `locate(identifier, fmt, locators)` | `locate` | 补全元数据、收集/去重/排序候选；返回 `FullTextLinks`，不下载 |
 | `download(url, fmt, output, downloader)` | `download` | 路由 Downloader、校验并保存直链；返回 `DownloadedFullText` |
-| `extract(source, output, extractor)` | `extract` | 校验本地 PDF/JATS XML、调用 Extractor；返回 `ExtractedFullText` |
+| `extract(source, output, extractor, fmt)` | `extract` | 校验本地 PDF/JATS XML、调用 Extractor；返回 `ExtractedFullText` |
 | `fetch(identifier, fmt, output, locators, downloader, extractor, default_fmt)` | `fetch` / MCP `fetch_fulltext` | 编排完整流水线；返回 `FullText` |
 
-`locate` 未指定格式时保留 landing 候选（便于展示出版商页面），指定格式时排除 landing；text 筛选接受 PDF/XML/text 来源。`download` 未指定格式时按输出扩展名、再按 URL 路径推断；显式 `--output` 无扩展名且 URL 也无法识别时默认 PDF，完全未提供输出时才要求 `--format`。`extract` 只接受 PDF/XML 输入和 text 输出，默认同目录同名 `.txt`。
+`locate` 未指定格式时保留 landing 候选（便于展示出版商页面），指定格式时排除 landing；text 筛选接受 PDF/XML/text 来源，markdown 筛选接受 PDF/XML 来源。`download` 未指定格式时按输出扩展名、再按 URL 路径推断；显式 `--output` 无扩展名且 URL 也无法识别时默认 PDF，完全未提供输出时才要求 `--format`；markdown 是提取产物，`download` 不接受。`extract` 只接受 PDF/XML 输入，输出 markdown（默认）或 text，默认同目录同名 `.md` / `.txt`。
 
 以下为 `fetch` 的完整流水线规则，独立命令复用相同的收集、下载校验、提取与文件存储逻辑：
 
 1. **收集**：先以 `paper.fulltext_links`（搜索/补全期捕获的链接）作为种子候选，再调用所有 Locator 的 `resolve(paper)` 补充（合并而非短路，保留降级多样性）；Locator 的 `ConfigError`/上游错误降级为 `warnings` 并跳过该定位器（单个定位器缺配置不阻断 fetch，如未配 Unpaywall email 仍可用其余定位器）。补全链的 `ConfigError` 则保持严格传播（退出码 5）。
 2. **去重排序**：按 URL+格式 去重；同键候选合并 `locator` 与 `downloaders` 有序并集，并优先保留已有 license。同一 PMC 版本可同时产出 XML 与 PDF 候选。排序键 = 格式匹配度 > 来源可信度（locator 列表中任一 europepmc/pmc_oa 视为可信，其次任一 unpaywall，最后其他）> license 明确度。
 3. **下载与校验**：内置候选的 `downloaders` 推荐列表统一为 `["http_direct"]`；第三方 Downloader 仍按推荐顺序接入。仅保留 `formats` 匹配且 `supports()` 为 True 的插件，失败后尝试列表中的下一个。显式 `--downloader` 仍作为强制覆盖。PDF 校验 `%PDF` 魔数与最小体积，XML 校验可解析且含 `<article>`；全部失败后降级下一候选。
-4. **提取（仅 --format text）**：产物按格式选 Extractor（XML→jats 优先；PDF→pypdf，可用 `--extractor` 强制指定）；输出 `.txt` 并记录 `extractor`/`extracted_from`。
-5. **落盘与缓存**：未指定 `--output` / `fetch.output` 时，在当前目录使用安全化文章标题作为文件名；重名时追加 DOI（其次 PMID/PMCID 等 ID）。显式输出保持固定文件名。未指定格式时按 `.pdf` / `.xml` / `.txt` 推断，无扩展名时补全（CLI 默认 PDF，MCP `fetch_fulltext` 传 `default_fmt="text"`），格式与扩展名冲突返回 `USAGE`。同时写入文件缓存 `cache/papers/<sha256>.<ext>` + 映射 sidecar（sha256/ext/最终格式/extractor/extracted_from）。缓存存的是**最终产物**（text 请求存已提取文本），命中时跳过重复校验与重复提取，并恢复提取溯源；重复请求不重复下载。显式指定 `--downloader` 或 text 场景下的 `--extractor` 时绕过最终产物缓存，确保强制插件参数始终生效。
+4. **提取（仅 --format text|markdown）**：产物按格式选 Extractor（XML→jats 优先；PDF→pdf-inspector，可用 `--extractor` 强制指定），并把目标格式作为 `output_format` 传给插件；输出 `.txt` / `.md` 并记录 `extractor`/`extracted_from`。
+5. **落盘与缓存**：未指定 `--output` / `fetch.output` 时，在当前目录使用安全化文章标题作为文件名；重名时追加 DOI（其次 PMID/PMCID 等 ID）。显式输出保持固定文件名。未指定格式时按 `.pdf` / `.xml` / `.txt` / `.md` 推断，无扩展名时补全（CLI 默认 PDF，MCP `fetch_fulltext` 传 `default_fmt="markdown"`），格式与扩展名冲突返回 `USAGE`。同时写入文件缓存 `cache/papers/<sha256>.<ext>` + 映射 sidecar（sha256/ext/最终格式/extractor/extracted_from）。缓存存的是**最终产物**（text/markdown 请求存已提取正文），命中时跳过重复校验与重复提取，并恢复提取溯源；重复请求不重复下载。显式指定 `--downloader` 或 text/markdown 场景下的 `--extractor` 时绕过最终产物缓存，确保强制插件参数始终生效。
 6. **失败路径**：所有候选失败或 `oa_status=closed` → 结构化错误 `FULLTEXT_UNAVAILABLE`，附 `publisher_url`，退出码 4。
 
 ## 9. CLI 契约
@@ -425,10 +425,10 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 |---|---|---|
 | `search [QUERY]` | 检索（返回浅记录） | `--source`（可重复/逗号分隔/`all`，多源并发+去重；默认 `general.default_source`）、`--limit`、`--cursor`（多源为 `ms1.` 聚合游标，兼容 JSON）、`--author`、`--journal`、`--year-from/--year-to`、`--oa-only`、`--raw`、`--fields`、`--enrich`（走补全链） |
 | `get ID...` | 按标识符取完整元数据（stub → 补全链），支持多个 ID 批量 | `--source`（可选，限定补全来源）、`--fields`；批量 `--json` 为 NDJSON，逐 ID 错误进 stdout 结果流，退出码取首个失败 |
-| `locate ID` | 定位单篇文献的全文候选链接，不下载 | `--format`（筛选 pdf/xml；text 含可转换来源）、`--locator`（可重复/逗号分隔/`all`） |
-| `download URL` | 下载并校验一个全文直链 | `--format pdf\|xml\|text`（按输出扩展名或 URL 推断）、`--output FILE`（默认安全化 URL 名）、`--downloader` |
-| `extract FILE` | 将本地 PDF/JATS XML 提取为纯文本 | `--output FILE`（默认同名 `.txt`）、`--extractor` |
-| `fetch ID` | 一键获取单篇文献全文 | `--format pdf\|xml\|text`（可选，省略时按输出扩展名推断）、`--output FILE`（可选，默认安全化文章标题，重名追加 ID）、`--locator`（可重复指定或逗号分隔，限定定位器；`all` 强制全部；默认取 `fetch.locators` 配置，空则全部）、`--downloader`（强制指定）、`--extractor`（text 时强制指定） |
+| `locate ID` | 定位单篇文献的全文候选链接，不下载 | `--format`（筛选 pdf/xml；text 含可转换来源，markdown 含 pdf/xml）、`--locator`（可重复/逗号分隔/`all`） |
+| `download URL` | 下载并校验一个全文直链 | `--format pdf\|xml\|text`（按输出扩展名或 URL 推断；markdown 需提取，不支持）、`--output FILE`（默认安全化 URL 名）、`--downloader` |
+| `extract FILE` | 将本地 PDF/JATS XML 提取为 Markdown 或纯文本 | `--format markdown\|text`（默认 markdown）、`--output FILE`（默认同名 `.md` / `.txt`）、`--extractor` |
+| `fetch ID` | 一键获取单篇文献全文 | `--format pdf\|xml\|text\|markdown`（可选，省略时按输出扩展名推断）、`--output FILE`（可选，默认安全化文章标题，重名追加 ID）、`--locator`（可重复指定或逗号分隔，限定定位器；`all` 强制全部；默认取 `fetch.locators` 配置，空则全部）、`--downloader`（强制指定）、`--extractor`（text/markdown 时强制指定） |
 | `sources` | 列出全部已注册插件（按五类角色分组）与关键属性 | |
 | `config get\|set\|list\|path` | 配置管理 | 点分键，如 `plugins.unpaywall.email` |
 | `cache clear [--all]\|gc\|stats` | 缓存管理 | `clear` 默认保留产物，`--all` 同时删除 PDF/XML/文本；`gc` 清理孤立产物；`stats` 分别统计 KV 与产物体积 |
@@ -444,7 +444,7 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 
 ```json
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "command": "search",
   "data": { "items": [], "total": 0, "next_cursor": null, "source": "pubmed" },
   "warnings": []
@@ -455,10 +455,10 @@ bioRxiv/medRxiv、arXiv q-bio、GROBID 等进 backlog，作为第三方插件机
 
 ```json
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "error": {
     "code": "USAGE",
-    "message": "Invalid --format; expected pdf, xml, or text.",
+    "message": "Invalid --format; expected pdf, xml, text, or markdown.",
     "details": {}
   }
 }
@@ -488,7 +488,7 @@ paper-tools-cli search "CRISPR base editing" --year-from 2020 --limit 20
 paper-tools-cli search "CRISPR base editing" --enrich          # 补全摘要/OA 状态
 paper-tools-cli locate doi:10.1038/s41586-020-2649-2 --json
 paper-tools-cli download "$FULLTEXT_URL" --output papers/paper.pdf
-paper-tools-cli extract papers/paper.pdf --output papers/paper.txt
+paper-tools-cli extract papers/paper.pdf --format text --output papers/paper.txt
 paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.pdf
 
 # AI 助理
@@ -510,7 +510,7 @@ paper-tools-cli fetch doi:10.1038/s41586-020-2649-2 --output papers/paper.txt --
 | `fetch_fulltext` | FetchService（定位→下载→提取） | FullText envelope（含落盘路径）；`include_text` 时附带正文字符切片 |
 | `list_sources` | PluginRegistry.describe | 五角色插件清单 envelope |
 
-- 入参语义与 CLI 选项同源（pydantic `Field` 注解生成 inputSchema）；返回与 `--json` 完全一致的 success/error envelope（schema_version 1.3）。业务错误不抛异常，而是返回 `{"error": {code, message, details}}` envelope，agent 按 `error.code` 分支处理。
+- 入参语义与 CLI 选项同源（pydantic `Field` 注解生成 inputSchema）；返回与 `--json` 完全一致的 success/error envelope（schema_version 1.4）。业务错误不抛异常，而是返回 `{"error": {code, message, details}}` envelope，agent 按 `error.code` 分支处理。`fetch_fulltext` 未传 `format` 且输出扩展名不可识别时默认 `markdown`。
 - stdio 纯度：协议外输出全部走 stderr（logging 已配置 stderr）；工具函数为同步实现，由 SDK 调度。
 - 契约测试：`tests/test_mcp.py`（fake 插件下五工具 envelope/错误路径 + 真实子进程 stdio 往返 + 入参 schema 冻结）；`tests/integration/test_live.py::test_mcp_stdio_full_flow_live`（真实 API 下 search→get→fetch 全流程）。
 - 挂载配置与调用范式见 [skills/paper-tools/references/mcp.md](../skills/paper-tools/references/mcp.md)。
@@ -610,7 +610,7 @@ max_chars = 20000               # MCP fetch_fulltext 默认最多返回字符数
 | 插件角色划分 | 五类：Searcher / MetadataProvider / Locator / Downloader / Extractor | 两类（Searcher + FullTextProvider） | 补全来源不必是搜索引擎；定位与传输是不同行为；提取引擎与下载来源正交 |
 | 元数据补全 | 独立 MetadataProvider + enrich 补全链 | get(by_id) 挂在 Searcher 上 | 统一"按 ID 取详情"与"补全浅记录"；支持跨插件补全（Unpaywall 补 OA 字段） |
 | 下载接口拆分维度 | 按行为拆（Locator/Downloader），格式用属性声明 | 按 PDF/文本拆两个下载接口 | 格式是数据参数不是行为边界；同源多格式不重复注册，降级链完整 |
-| 文本提取 | 独立 Extractor 插件角色 | 下载器内置提取逻辑 | pypdf/GROBID/marker 可替换可独立安装；XML 与 PDF 提取器天然不同 |
+| 文本提取 | 独立 Extractor 插件角色 | 下载器内置提取逻辑 | pdf-inspector/GROBID/marker 可替换可独立安装；XML 与 PDF 提取器天然不同 |
 | CLI 框架 | Typer | Click、argparse | 类型注解驱动，子命令与双输出模式组织成本最低 |
 | HTTP 模型 | 同步 httpx | async | 插件接口简单，限流在客户端封装层统一做；并发收益对 CLI 场景有限 |
 | 查询策略 | 结构化 + raw 双轨 | 仅统一 DSL | 翻译层覆盖 80% 场景，raw 保留引擎全部能力，避免 DSL 表达力天花板 |

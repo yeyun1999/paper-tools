@@ -37,7 +37,7 @@ paper-tools-cli mcp
 | `search_papers` | 按关键词、字段或 raw 语法检索文献 |
 | `get_paper_metadata` | 已确定文献标识符，需要完整元数据 |
 | `locate_fulltext_link` | 已确定文献标识符，需要检查 OA 候选链接、格式和下载器推荐，但不下载 |
-| `fetch_fulltext` | 已确定文献标识符，需要 OA 全文文件、纯文本，或直接返回正文字符切片 |
+| `fetch_fulltext` | 已确定文献标识符，需要 OA 全文文件、Markdown/纯文本正文，或直接返回正文字符切片 |
 
 MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 URL 或对本地文件分阶段提取时，使用 CLI。
 
@@ -77,15 +77,15 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
 调用 `locate_fulltext_link` 查看排序后的 OA 候选，不下载文件：
 
 - 检查 `format`、`locator`、`downloaders` 和 `license`。
-- 用 `format=pdf|xml|text` 过滤候选；省略时包含 landing page。
+- 用 `format=pdf|xml|text|markdown` 过滤候选；省略时包含 landing page。
 - 用 `locator` 限定定位器，传 `all` 强制使用全部已注册定位器。
 
 ### 5. 获取全文
 
 调用 `fetch_fulltext`：
 
-- 未传 `format` 且输出路径没有可识别扩展名时，默认 **text**（下载后提取纯文本）；显式 `format`
-  或 `output` / `fetch.output` 的 `.pdf` / `.xml` / `.txt` 扩展名优先。
+- 未传 `format` 且输出路径没有可识别扩展名时，默认 **markdown**（下载后提取为 Markdown）；显式 `format`
+  或 `output` / `fetch.output` 的 `.pdf` / `.xml` / `.txt` / `.md` 扩展名优先。`format="text"` 提取纯文本。
 - 需要保留排版或原始全文时请求 PDF / XML；输出路径应可写，扩展名与目标格式一致。
 - 默认使用配置的定位器、下载器、提取器；仅诊断时强制指定插件。
 - MCP 服务端与 agent 不在同一台机器时，agent 读不到 `output` 文件：设 `include_text=true` 让 MCP
@@ -112,7 +112,7 @@ MCP 当前不暴露独立的 `download` / `extract`。需要直接下载候选 U
   （见 `references/configuration.md`）；单次显式传参覆盖配置。
 - 按字符计数（UTF-8 解码，非法字节替换为 `U+FFFD`）。分页把上次 `text_range.end` 作为下次
   `start`，`end` 等于 `text_length` 即读完；`start` 越界返回空 `text`，不算错误。
-- 仅 text/xml 可返回正文；PDF 结果（显式或推断）返回 `USAGE`，改用 `format="text"`。
+- 仅 text/markdown/xml 可返回正文；PDF 结果（显式或推断）返回 `USAGE`，改用 `format="markdown"` 或 `format="text"`。
 
 ### 6. 消费结果
 

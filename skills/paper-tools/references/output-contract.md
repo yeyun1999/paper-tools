@@ -2,11 +2,11 @@
 
 ## Envelope
 
-当前 `schema_version` 为 `1.3`。
+当前 `schema_version` 为 `1.4`。
 
 ```json
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "command": "search",
   "data": {},
   "warnings": []
@@ -15,7 +15,7 @@
 
 ```json
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "error": {
     "code": "USAGE",
     "message": "Invalid arguments",
@@ -32,7 +32,7 @@
 | `get` | `Paper` | `title`、`identifiers`、`authors`、`abstract`、`oa_status`、`fulltext_links`、文献计量字段 |
 | `locate` | `FullTextLinks` | `paper`、`candidates` |
 | `download` | `DownloadedFullText` | `source_url`、`format`、`path`、`sha256`、`downloader` |
-| `extract` | `ExtractedFullText` | `source_path`、`source_format`、`path`、`sha256`、`extractor` |
+| `extract` | `ExtractedFullText` | `source_path`、`source_format`、`format`（`markdown` 或 `text`）、`path`、`sha256`、`extractor` |
 | `fetch` | `FullText` | `paper`、`format`、`path`、`sha256`、`source_url`、`downloader`、`extractor`、`extracted_from` |
 
 `FullTextCandidate`：
