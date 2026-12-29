@@ -4,6 +4,27 @@
 JSON 契约（`schema_version`）自 M5 起冻结（当前 **1.4**）：任何字段变更必须更新
 `tests/snapshots/schema_v1.json` 快照、在本文件标注，并视为破坏性变更（提升 schema_version）。
 
+## [0.4.0] - 2026-12-29
+
+### 新增
+
+- **控制台表格样式配置**：`[output]` 新增 `table_header_color` / `table_header_background`（表头字体颜色与底纹）
+  与 `table_row_color` / `table_row_background`（数据行字体颜色与底纹，类型 `string | string[]`），作用于
+  `search`、`locate`、`sources` 的人类可读表格；默认均为空（不改色、无底纹），表头保留默认加粗。
+  行样式：单个值按隔行生效（第 2、4…行）；多个值的列表按行轮流替换，颜色与底纹各自独立循环，
+  列表中的空字符串表示该行不加样式。颜色名非法报 `CONFIG`（退出码 5）；`--json` 输出不受影响。
+  环境变量：`PAPER_TOOLS_OUTPUT__TABLE_HEADER_COLOR` / `PAPER_TOOLS_OUTPUT__TABLE_HEADER_BACKGROUND` /
+  `PAPER_TOOLS_OUTPUT__TABLE_ROW_COLOR` / `PAPER_TOOLS_OUTPUT__TABLE_ROW_BACKGROUND`
+  （列表可写 TOML 数组或逗号分隔）。
+
+### 变更
+
+- `search` 表格的标题与 DOI 不再截断：宽度不够时按列折行（超长单词断行），输出完整；`Journal` 仍按 25 列截断。
+- MCP `fetch_fulltext` 工具描述改为说明跨机器场景：agent 读不到本地文件时需 `include_text=true`，
+  需要 PDF 时可先用 `locate_fulltext_link` 取链接。
+
+JSON 契约未变更（`schema_version` 仍为 **1.4**）。
+
 ## [0.3.4] - 2026-12-29
 
 ### 新增

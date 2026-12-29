@@ -276,7 +276,8 @@ def build_server(opts: GlobalOpts | None = None) -> MCPServer[Any]:
             "slice of the stored body (text, markdown, or xml files only). "
             "When mcp and the agent are not on the same computer, the agent cannot "
             "serve the output file; include_text=true must be set, if a PDF is needed, "
-            "you can use the locate_fulltext_link method to obtain a link for yourself to download it."
+            "you can use the locate_fulltext_link method to obtain a link for yourself "
+            "to download it."
         )
     )
     def fetch_fulltext(
